@@ -104,6 +104,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--mute);margin-top:10px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 </style>
+<div class="play">
 <div class="boardbox">
  <div id="board"></div>
  <div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label></div>
@@ -132,6 +133,17 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .dt tr.on .pip{box-shadow:0 0 0 3px #fff}
 .quick .dis{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0}
 @media(max-width:560px){.quick{grid-template-columns:minmax(0,1fr)}}
+/* 横画面：左に盤と操作、右に3すくみ（上）とさいころの目（下） */
+@media (orientation:landscape) and (min-width:760px){
+ .wrap{max-width:1280px}
+ .play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);grid-template-areas:"board quick" "ctl quick" "log quick";column-gap:16px;align-items:start}
+ .boardbox{grid-area:board}.play>.ctl{grid-area:ctl}.play>.log{grid-area:log}
+ .play>.quick,.play>.quick[hidden]{grid-area:quick;display:grid!important;grid-template-columns:minmax(0,1fr);margin-top:0;position:sticky;top:10px}
+ .quick .tri{max-width:300px}
+ #board{max-width:min(560px,max(300px,calc((100vh - 380px) * 1.1)))}
+ .quick .mat td{padding:3px 5px}.dt td{padding:4px}
+ .tg label:has(#showquick){display:none}
+}
 .ctl{margin-top:12px;background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
 .dice{display:flex;gap:6px}.die{width:40px;height:40px;flex:none}
 .dice.roll .die{animation:spin .5s ease-out}
@@ -178,6 +190,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
  <p class="dis" id="qdis"></p>
 </div>
 <div class="log" id="log" aria-live="polite"></div>
+</div>
 <p class="onbar" id="onbar" hidden></p>
 <div class="sub">
  <button class="btn" id="undo">1手もどす</button>
