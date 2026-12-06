@@ -107,7 +107,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 <div class="play">
 <div class="boardbox">
  <div id="board"></div>
- <div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label></div>
+ <div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label><label><input type="checkbox" id="showpop" checked> 手番の案内</label></div>
  <div class="legend">
   <span><i style="background:var(--pink);border-radius:50%"></i>天変地異：奇数で消える</span>
   <span><i style="background:var(--orange);border-radius:50%"></i>偶数で消える</span>
@@ -403,6 +403,13 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .cut .band small{font-size:15px;font-weight:700}
 @keyframes cutin{0%{transform:skewY(-4deg) translateX(-110%)}22%{transform:skewY(-4deg) translateX(0)}78%{transform:skewY(-4deg) translateX(0);opacity:1}100%{transform:skewY(-4deg) translateX(110%);opacity:.9}}
 @media (prefers-reduced-motion:reduce){.cut .band{animation:none!important;transform:skewY(-4deg);opacity:1}}
+.tp h2{font-size:clamp(24px,6vw,32px);margin-bottom:8px}
+.tp ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.tp li{background:#0f3946;border-radius:12px;padding:9px 12px;font-size:15px;line-height:1.45}
+.tp li b{color:var(--sand)}.tp li .n{float:right;font-weight:700;font-size:18px;color:var(--sand)}
+.tp li.off{opacity:.45}
+.tpwarn{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,123,107,.15);color:#ffd2cb;font-size:14px}
+.tpoff{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);min-height:44px}
 .rbox{text-align:center;width:min(420px,100%);background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:20px 18px}
 .rwho{font-family:"Kaisei Decol",serif;font-size:24px;margin:0 0 8px}
 .bigdie{width:min(52vw,210px);aspect-ratio:1;margin:0 auto;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
@@ -459,6 +466,10 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
  </form>
 </div>
 <div class="cut" id="cut" aria-live="polite"></div>
+<div class="ov" id="turnpop" hidden>
+ <div class="card tp"><h2 id="tptitle"></h2><ul id="tplist"></ul><p class="tpwarn" id="tpwarn" hidden></p>
+ <div class="sub"><button class="btn main" id="tpok">OK</button><label class="tpoff"><input type="checkbox" id="tpoff"> 次から表示しない</label></div></div>
+</div>
 <div class="ov" id="rollov" hidden>
  <div class="rbox"><p class="rwho" id="rwho"></p><div class="bigdie" id="bigdie"></div><p class="rfx" id="rfx"></p><button class="btn main" id="rok">OK</button></div>
 </div>
@@ -844,6 +855,37 @@ function renderHand(){
   +(S.cfg.cards?cardHTML('jingi',k,S.rev[p]?'（開示済み）':'（伏せ）'):'')
   +(S.cfg.goals?cardHTML('goal',g,S.grev[p]?'（公開済み）':'（伏せ）'):'')+'</div>';
 }
+let lastPop='',popTimer=null;
+try{$('showpop').checked=localStorage.getItem('pop')!=='0'}catch(e){}
+function popKey(){return [S.phase,S.turn,S.idx,S.ri,S.six?S.six.q[0]+S.six.by[0]:'',S.bonus?S.bonus[0]:''].join('|')}
+function showTurnPop(){
+ popTimer=null;if(!S||!humanTurn()||S.ack||!$('showpop').checked)return;
+ if(!$('rollov').hidden||!$('priv').hidden||!$('endov').hidden){popTimer=setTimeout(showTurnPop,800);return}
+ const a=actor().find(r=>mine(r)),li=[],L=(t,n,off)=>li.push(`<li class="${off?'off':''}">${n!==undefined?`<span class="n">${n}マス</span>`:''}${t}</li>`);let warn='';
+ $('tptitle').innerHTML=`<span style="color:${CV[a]}">${GN(a)}</span>の番`;
+ if(S.phase==='found')L('最初の拠点にするマスを1つ選んでください。光っているマスに置けます。');
+ else if(S.phase==='declare'){
+  if(locked(a))L('自然浸食の2ターン目です。今回は<b>「継続する」</b>だけを押します。');
+  else{const m=[...legalActs(a).values()],nx=m.filter(v=>v.t==='x').length,nb=m.filter(v=>v.t==='e'&&v.need==='two').length,na=m.filter(v=>v.t==='e'&&v.need!=='two').length;
+   L('<b>拡大</b>：光る白マスをタップ。すぐ自分のマスになる。',nx,!nx);
+   L('<b>自然浸食</b>：「2T」のマス。2ターンで確実に奪う。',nb,!nb);
+   L('<b>反自然浸食</b>：「2-3」のマス。さいころ2・3で奪う。',na,!na);
+   if(cardUsable(a))L(`<b>神器を開示</b>できる：「${CARDS[S.card[a]][0]}」`);
+   L('<b>パス</b>もできる。');
+   const er=S.order.slice(0,S.idx).filter(q=>S.decl[q]&&S.decl[q].erode);
+   if(er.length)warn=`先に${er.map(GN).join('・')}が浸食しています。拡大やパスにすると、相手の6の目で自分のマスを1つ消されることがあります。`;
+   if(S.act>1)L(`このターンはあと<b>${S.act}回</b>宣告できる。`);}
+ }else if(S.phase==='roll'){const own=S.pending.filter(e=>e.by===a);
+  L('<b>さいころを振る</b>ボタンを押してください。自分の目は自分にだけ効きます。');
+  L(own.length?`浸食予約が${own.length}つあります。2・3なら反自然浸食が成功、4・5なら自然浸食が早く終わります。`:'浸食予約はありません。1が出れば拡大できます。');}
+ else if(S.phase==='bonus')L('<b>1の目</b>：隣の白マスを1つ選んで拡大できます。しない場合は「拡大しない」。');
+ else if(S.phase==='six')L(`<b>6の目</b>：${GN(S.six.q[0])}のマスを1つ選んで消してください（赤く光るマス）。`);
+ else return;
+ $('tplist').innerHTML=li.join('');$('tpwarn').hidden=!warn;$('tpwarn').textContent=warn;$('tpoff').checked=false;$('turnpop').hidden=false;
+}
+$('tpok').addEventListener('click',()=>{$('turnpop').hidden=true;if($('tpoff').checked){$('showpop').checked=false;try{localStorage.setItem('pop','0')}catch(e){}}});
+$('turnpop').addEventListener('click',e=>{if(e.target.id==='turnpop')$('turnpop').hidden=true});
+$('showpop').addEventListener('change',()=>{try{localStorage.setItem('pop',$('showpop').checked?'1':'0')}catch(e){}});
 function render(){
  if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
  const p=S.forced?S.forced.p:(['deal','found','declare'].includes(S.phase)?cur():null);
@@ -911,6 +953,8 @@ function render(){
  if(S.phase==='end'&&!S.ack)showEnd();
  let cutNow=false;
  if(S.phase==='declare'&&!S.forced&&!S.ack){const k=`${S.turn}-${S.idx}`;if(k!==lastCut){lastCut=k;cutNow=true;const q=cur();showCut(q,`ターン${S.turn}・${S.idx+1}番目の宣告${isCpu(q)?'（CPU）':''}`)}}
+ if(humanTurn()&&!S.ack&&S.phase!=='end'&&S.phase!=='deal'&&$('showpop').checked){const k=popKey();if(k!==lastPop){lastPop=k;clearTimeout(popTimer);popTimer=setTimeout(showTurnPop,cutNow?1300:250)}}
+ if(!humanTurn()&&!$('turnpop').hidden)$('turnpop').hidden=true;
  if(cpuTurn()&&S.phase!=='end'&&!S.ack&&!timer&&!timer)timer=setTimeout(cpuStep,ON&&ON.host!==ON.uid?6000:cutNow?1100:S.phase==='roll'?700:520);
  if(ON)push();
 }
