@@ -770,6 +770,7 @@ const score=p=>[cnt(p),goalPts(p)];
 let lastCut='',cutTimer=null;
 function showCut(p,sub){const c=$('cut');c.innerHTML=`<div class="band" style="--cc:${CV[p]}"><svg><use href="#i-${p}"/></svg><div><b>${GN(p)}の番</b><small>${sub}</small></div></div>`;
  clearTimeout(cutTimer);cutTimer=setTimeout(()=>{c.innerHTML=''},1400)}
+function seatName(r){if(isCpu(r))return 'CPU';if(!ON)return '人';const id=ON.seats[r];if(!id)return '人';return (ON.pn&&ON.pn[r])||(id===ON.uid?'あなた':'参加者')}
 function render(){
  if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
  const p=S.forced?S.forced.p:(['deal','found','declare'].includes(S.phase)?cur():null);
@@ -806,7 +807,7 @@ function render(){
   let st=S.phase==='deal'?(k<S.idx?'カード確認済み':now?'カードを引く':'待ち'):S.phase==='found'?(k<S.idx?'配置済み':now?'選択中':'待ち'):S.phase==='declare'?(S.forced&&S.forced.p===r?'催眠中':k<S.idx?(d.erode?'浸食':d.pass?'パス':'拡大'):now?'宣告中':'待ち'):S.phase==='roll'?(k<S.ri?`出目${S.dice[r]}`:now?'さいころ':'待ち'):S.phase==='bonus'?(S.bonus[0]===r?'1で拡大':''):S.phase==='six'?(S.six.by.includes(r)?'消す側':S.six.q.includes(r)?'対象':''):(S.ack&&S.dice[r]?`出目${S.dice[r]}`:'');
   if(S.cfg.cards&&S.phase!=='deal')st+=S.rev[r]?`・${MARK[S.card[r]]}${CARDS[S.card[r]][0]}`:'・神器伏せ';
   if(S.cfg.goals&&S.grev[r])st+=`・目標${GOALS[S.goal[r]][0]}`;
-  return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm">${k+1}. ${NM[r]} <small>${isCpu(r)?'CPU':'人'}</small></div><span class="cnt">${cnt(r)}</span><div class="st">${st}</div></div>`}).join('');
+  return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm">${k+1}. ${NM[r]} <small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)}</span><div class="st">${st}</div></div>`}).join('');
  let pr='',b='';const fl=S.flash?`<span class="flash">${S.flash}</span>`:'';
  if(S.ack){const myAck=S.ack.some(r=>mine(r));pr=`さいころの結果：${S.order.map(q=>`${NM[q]} <b>${S.dice[q]}</b>`).join('・')}。`+(myAck?'結果を確認したら次へ。':`他のプレーヤーの確認待ち（${S.ack.map(r=>NM[r]).join('・')}）…`);
   b=(myAck?`<button class="btn main" data-a="ack">次へ</button>`:'')+ROLES.filter(q=>mine(q)&&has(q,4)).map(q=>S.order.map(t=>`<button class="btn" data-a="rr:${q}:${t}">${NM[q]}のサイコロマスター：${NM[t]}の目を振り直す</button>`).join('')).join('')}
@@ -912,7 +913,7 @@ function enterRoom(code){
   ()=>{clearTimeout(t);$('lbinfo').textContent='部屋との接続が切れました。ページを開き直して、もう一度参加してください。'});
 }
 function onRoom(d){
- if(!ON)return;roomData=d;window.__roomNames=d.names||{};ON.seats=Object.assign({M:null,R:null,T:null},d.seats||{});ON.host=d.host;
+ if(!ON)return;roomData=d;window.__roomNames=d.names||{};ON.seats=Object.assign({M:null,R:null,T:null},d.seats||{});ON.host=d.host;resolveNames(d);
  if(d.status==='play'&&d.state){
   if(d.state!==lastState&&(d.v||0)>=ON.v){lastState=d.state;ON.v=d.v||0;S=JSON.parse(d.state);dirty=false;clearTimeout(timer);timer=null;
    $('lobby').hidden=true;$('setup').hidden=true;if(S.phase!=='end')$('endov').hidden=true;$('lgcard').hidden=!S.cfg.goals;render()}
@@ -944,7 +945,11 @@ $('startgame').addEventListener('click',async()=>{if(!ON||ON.host!==UID)return;
  render()});
 $('leaveroom').addEventListener('click',async()=>{if(!ON)return;const r=ROLES.find(x=>ON.seats[x]===UID);
  if(r&&roomData&&roomData.status!=='play')await ON.ref.update({seats:{[r]:null}}).catch(()=>{});leaveOnline()});
-function leaveOnline(){if(unsubRoom)unsubRoom();unsubRoom=null;ON=null;lastState='';$('lobby').hidden=true;$('onbar').hidden=true;$('setup').hidden=false}
+let lastNameKey='';
+async function resolveNames(d){window.__roomNames=d.names||{};const ids=ROLES.map(r=>ON.seats[r]).filter(Boolean),key=JSON.stringify([ON.seats,d.names||{}]);
+ if(key===lastNameKey)return;lastNameKey=key;let ps={};try{if(ids.length&&USER&&USER.profiles)ps=await USER.profiles(ids)}catch(e){}
+ if(!ON)return;ON.pn={};ROLES.forEach(r=>{const id=ON.seats[r];if(id)ON.pn[r]=(ps[id]&&ps[id].name)||''});if(S&&$('lobby').hidden)render()}
+function leaveOnline(){lastNameKey='';if(unsubRoom)unsubRoom();unsubRoom=null;ON=null;lastState='';$('lobby').hidden=true;$('onbar').hidden=true;$('setup').hidden=false}
 function push(){
  if(!ON||!dirty||!S)return;dirty=false;ON.v++;const st=JSON.stringify(S);lastState=st;const v=ON.v,ref=ON.ref;
  wq=wq.then(()=>ref.update({state:st,v,at:Date.now()})).catch(()=>{$('onbar').textContent='保存に失敗しました。通信を確認してください。'});
