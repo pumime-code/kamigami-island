@@ -123,6 +123,11 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .tg input{width:18px;height:18px;accent-color:var(--sand)}
 .quick{margin-top:12px;background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:center}
 .quick[hidden]{display:none}
+.qtabs{display:flex;gap:4px;margin-bottom:10px;background:#0b313c;border-radius:12px;padding:4px}
+.qtabs button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer;color:var(--mute)}
+.qtabs button[aria-selected=true]{background:var(--sand);color:#2b2414}
+#qhand .hand{margin:4px 0}#qhand .jc{width:min(190px,48%)}#qhand .jc h3{color:#2b2414;font-size:22px;margin:0}
+#qhand p.none{color:var(--mute);font-size:14px}
 .quick h3{margin:0 0 4px;font-size:14px;color:var(--sand)}
 .quick .tri{max-width:300px;width:100%}
 .dt{width:100%;border-collapse:collapse;font-size:13px;margin:0}
@@ -163,7 +168,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
  <div class="btns" id="btns"></div>
 </div>
 <div class="quick" id="quick" hidden>
- <div><h3>浸食の3すくみ</h3><svg class="tri" viewBox="0 0 340 262" role="img" aria-label="自然浸食の向き：山は人類を、人類は川を、川は山を2ターンで確実に奪う。逆向きはさいころ2・3で奪う反自然浸食">
+ <div class="qtop"><div class="qtabs" id="qtabs" hidden role="tablist"><button type="button" data-q="tri" role="tab">3すくみ</button><button type="button" data-q="hand" role="tab">自分の手札</button></div><div id="qtri"><h3>浸食の3すくみ</h3><svg class="tri" viewBox="0 0 340 262" role="img" aria-label="自然浸食の向き：山は人類を、人類は川を、川は山を2ターンで確実に奪う。逆向きはさいころ2・3で奪う反自然浸食">
   <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1e2bb"/></marker></defs>
   <g stroke="#f1e2bb" stroke-width="5" stroke-linecap="round" marker-end="url(#ah1)" fill="none">
    <line x1="190" y1="70" x2="258" y2="174"/><line x1="249" y1="215" x2="102" y2="215"/><line x1="75" y1="185" x2="143" y2="81"/>
@@ -178,7 +183,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
   <tr><td><b style="color:var(--m)">山</b></td><td>人類</td><td>川</td></tr>
   <tr><td><b style="color:var(--r)">川</b></td><td>山</td><td>人類</td></tr>
   <tr><td><b style="color:var(--t)">人類</b></td><td>川</td><td>山</td></tr>
- </tbody></table></div>
+ </tbody></table></div><div id="qhand" hidden></div></div>
  <div><h3>さいころチェックの目</h3><table class="dt" id="dt">
   <tr data-n="1"><td><span class="pip">1</span></td><td>拡大できる白マスがあれば、1つ選んで拡大できる</td></tr>
   <tr data-n="2"><td><span class="pip">2</span></td><td>反自然浸食が成功</td></tr>
@@ -778,6 +783,17 @@ let lastCut='',cutTimer=null;
 function showCut(p,sub){const c=$('cut');c.innerHTML=`<div class="band" style="--cc:${CV[p]}"><svg><use href="#i-${p}"/></svg><div><b>${GN(p)}の番</b><small>${sub}</small></div></div>`;
  clearTimeout(cutTimer);cutTimer=setTimeout(()=>{c.innerHTML=''},1400)}
 function seatName(r){if(isCpu(r))return 'CPU';if(!ON)return '人';const id=ON.seats[r];if(!id)return '人';return (ON.pn&&ON.pn[r])||(id===ON.uid?'あなた':'参加者')}
+let qTab='tri';try{qTab=localStorage.getItem('qtab')||'tri'}catch(e){}
+function renderHand(){
+ const mySeat=ON?ROLES.find(r=>ON.seats[r]===ON.uid):null,show=!!(ON&&mySeat&&S&&(S.cfg.cards||S.cfg.goals));
+ $('qtabs').hidden=!show;const tab=show?qTab:'tri';
+ $('qtri').hidden=tab!=='tri';$('qhand').hidden=tab!=='hand';
+ $('qtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.q===tab)));
+ if(tab!=='hand')return;const p=mySeat,k=S.card[p],g=S.goal[p];
+ $('qhand').innerHTML=`<h3>${GN(p)}の手札</h3><div class="hand">`
+  +(S.cfg.cards?`<div class="jc"><div class="num">${MARK[k]}</div><small>神器${S.rev[p]?'（開示済み）':'（伏せ）'}</small><h3>${CARDS[k][0]}</h3><p>${CARDS[k][1]}</p></div>`:'')
+  +(S.cfg.goals?`<div class="jc goal"><div class="num">◎</div><small>目標${S.grev[p]?'（公開済み）':'（伏せ）'}</small><h3>${GOALS[g][0]}</h3><p>${GOALS[g][1]}</p></div>`:'')+'</div>';
+}
 function render(){
  if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
  const p=S.forced?S.forced.p:(['deal','found','declare'].includes(S.phase)?cur():null);
@@ -839,7 +855,7 @@ function render(){
  if(other&&S.phase!=='end'){const w=actor().map(GN).join('・');pr=`<b>${w}</b>の番です。相手の操作を待っています…`;b=''}
  $('prompt').innerHTML=pr+fl;$('btns').innerHTML=b;
  $('log').innerHTML=S.log.slice(0,60).map(l=>`<p><span>${l.t?l.t+'T':'創成'}</span>${l.s}</p>`).join('');
- $('undo').disabled=!!ON||!hist.length;drawDie();
+ $('undo').disabled=!!ON||!hist.length;renderHand();drawDie();
  document.querySelectorAll('#dt tr').forEach(r=>r.classList.toggle('on',S.turn>0&&Object.values(S.dice||{}).includes(+r.dataset.n)));
  $('qdis').innerHTML=S.zonesOn?`天変地異（${S.cfg.dis}ターン目、3人の出目の合計）：奇数→<b style="color:var(--pink)">ピンク</b>、偶数→<b style="color:var(--orange)">橙</b>のエリアが白に戻る。反自然浸食＝2・3で成功／自然浸食＝2ターンで確実。`:'天変地異は終わりました。反自然浸食＝2・3で成功／自然浸食＝2ターンで確実。';
  if(S.phase==='end'&&!S.ack)showEnd();
@@ -859,6 +875,7 @@ function showEnd(){
 }
 
 $('shownum').addEventListener('change',()=>render());
+$('qtabs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;qTab=b.dataset.q;try{localStorage.setItem('qtab',qTab)}catch(x){}renderHand()});
 try{$('showquick').checked=localStorage.getItem('quick')==='1'}catch(e){}
 $('quick').hidden=!$('showquick').checked;
 $('showquick').addEventListener('change',()=>{$('quick').hidden=!$('showquick').checked;try{localStorage.setItem('quick',$('showquick').checked?'1':'0')}catch(e){}});
