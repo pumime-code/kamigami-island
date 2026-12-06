@@ -151,14 +151,22 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
  <div class="btns" id="btns"></div>
 </div>
 <div class="quick" id="quick" hidden>
- <div><h3>浸食の3すくみ</h3><svg class="tri"  viewBox="0 0 340 250" role="img" aria-label="山は人類を、人類は川を、川は山を2ターンで浸食。逆向きはさいころで浸食">
-  <g stroke="#a8c6cb" stroke-width="2"><line x1="170" y1="52" x2="268" y2="180"/><line x1="170" y1="52" x2="72" y2="180"/><line x1="86" y1="196" x2="254" y2="196"/></g>
-  <circle cx="170" cy="36" r="22" fill="#7a9d43"/><circle cx="60" cy="196" r="22" fill="#2fa4dd"/><circle cx="280" cy="196" r="22" fill="#e3b23a"/>
-  <g font-size="17" font-weight="700" text-anchor="middle" fill="#10222a"><text x="170" y="42">山</text><text x="60" y="202">川</text><text x="280" y="201" font-size="14">人類</text></g>
-  <g font-size="13" fill="#f6f0e1"><text x="232" y="108">山→人類 2ターン</text><text x="232" y="126" fill="#a8c6cb">人類→山 2・3</text>
-  <text x="108" y="108" text-anchor="end">川→山 2ターン</text><text x="108" y="126" text-anchor="end" fill="#a8c6cb">山→川 2・3</text>
-  <text x="170" y="222" text-anchor="middle">人類→川 2ターン</text><text x="170" y="240" text-anchor="middle" fill="#a8c6cb">川→人類 2・3</text></g>
- </svg></div>
+ <div><h3>浸食の3すくみ</h3><svg class="tri" viewBox="0 0 340 262" role="img" aria-label="自然浸食の向き：山は人類を、人類は川を、川は山を2ターンで確実に奪う。逆向きはさいころ2・3で奪う反自然浸食">
+  <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1e2bb"/></marker></defs>
+  <g stroke="#f1e2bb" stroke-width="5" stroke-linecap="round" marker-end="url(#ah1)" fill="none">
+   <line x1="190" y1="70" x2="258" y2="174"/><line x1="249" y1="215" x2="102" y2="215"/><line x1="75" y1="185" x2="143" y2="81"/>
+  </g>
+  <circle cx="170" cy="40" r="30" fill="#7a9d43"/><circle cx="55" cy="215" r="30" fill="#2fa4dd"/><circle cx="285" cy="215" r="30" fill="#e3b23a"/>
+  <use href="#i-M" x="152" y="22" width="36" height="36"/><use href="#i-R" x="37" y="197" width="36" height="36"/><use href="#i-T" x="267" y="197" width="36" height="36"/>
+  <g font-size="13" font-weight="700" text-anchor="middle" fill="#f6f0e1"><text x="210" y="24" text-anchor="start">山</text><text x="55" y="262" dy="-6">川</text><text x="285" y="262" dy="-6">人類</text></g>
+  <g font-size="12.5" fill="#f1e2bb" font-weight="700"><text x="240" y="114">確実に奪う</text><text x="176" y="236" text-anchor="middle">確実に奪う</text><text x="100" y="114" text-anchor="end">確実に奪う</text></g>
+  <g font-size="12" fill="#a8c6cb" text-anchor="middle"><text x="170" y="150">矢印の逆向きは</text><text x="170" y="167">さいころ2・3で奪う</text></g>
+ </svg>
+ <table class="mat"><thead><tr><th>自分</th><th>確実に奪える<small>自然浸食・2ターン</small></th><th>2・3で奪える<small>反自然浸食</small></th></tr></thead><tbody>
+  <tr><td><b style="color:var(--m)">山</b></td><td>人類</td><td>川</td></tr>
+  <tr><td><b style="color:var(--r)">川</b></td><td>山</td><td>人類</td></tr>
+  <tr><td><b style="color:var(--t)">人類</b></td><td>川</td><td>山</td></tr>
+ </tbody></table></div>
  <div><h3>さいころチェックの目</h3><table class="dt" id="dt">
   <tr data-n="1"><td><span class="pip">1</span></td><td>拡大できる白マスがあれば、1つ選んで拡大できる</td></tr>
   <tr data-n="2"><td><span class="pip">2</span></td><td>反自然浸食が成功</td></tr>
@@ -191,6 +199,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
 td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 .tri{max-width:340px;margin:0 auto;display:block}
+.mat{margin:8px auto 4px;max-width:360px;font-size:14px}.mat th{font-size:13px;line-height:1.3}.mat th small{display:block;font-weight:500;color:var(--mute);font-size:11px}.mat td{padding:5px}
 </style>
 <details class="rules" id="rules">
  <summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">ルールブックを開く</summary>
@@ -215,14 +224,22 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
   <li><b>自然浸食</b>：相性のよい相手の隣のマスを、2ターンかけて確実に奪う。2ターン目は行動できない。</li>
   <li><b>反自然浸食</b>：相性の悪い相手の隣のマスを、さいころ2・3で奪う。</li>
  </ul>
- <svg class="tri" viewBox="0 0 340 250" role="img" aria-label="山は人類を、人類は川を、川は山を2ターンで浸食。逆向きはさいころで浸食">
-  <g stroke="#a8c6cb" stroke-width="2"><line x1="170" y1="52" x2="268" y2="180"/><line x1="170" y1="52" x2="72" y2="180"/><line x1="86" y1="196" x2="254" y2="196"/></g>
-  <circle cx="170" cy="36" r="22" fill="#7a9d43"/><circle cx="60" cy="196" r="22" fill="#2fa4dd"/><circle cx="280" cy="196" r="22" fill="#e3b23a"/>
-  <g font-size="17" font-weight="700" text-anchor="middle" fill="#10222a"><text x="170" y="42">山</text><text x="60" y="202">川</text><text x="280" y="201" font-size="14">人類</text></g>
-  <g font-size="13" fill="#f6f0e1"><text x="232" y="108">山→人類 2ターン</text><text x="232" y="126" fill="#a8c6cb">人類→山 2・3</text>
-  <text x="108" y="108" text-anchor="end">川→山 2ターン</text><text x="108" y="126" text-anchor="end" fill="#a8c6cb">山→川 2・3</text>
-  <text x="170" y="222" text-anchor="middle">人類→川 2ターン</text><text x="170" y="240" text-anchor="middle" fill="#a8c6cb">川→人類 2・3</text></g>
+ <svg class="tri" viewBox="0 0 340 262" role="img" aria-label="自然浸食の向き：山は人類を、人類は川を、川は山を2ターンで確実に奪う。逆向きはさいころ2・3で奪う反自然浸食">
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1e2bb"/></marker></defs>
+  <g stroke="#f1e2bb" stroke-width="5" stroke-linecap="round" marker-end="url(#ah2)" fill="none">
+   <line x1="190" y1="70" x2="258" y2="174"/><line x1="249" y1="215" x2="102" y2="215"/><line x1="75" y1="185" x2="143" y2="81"/>
+  </g>
+  <circle cx="170" cy="40" r="30" fill="#7a9d43"/><circle cx="55" cy="215" r="30" fill="#2fa4dd"/><circle cx="285" cy="215" r="30" fill="#e3b23a"/>
+  <use href="#i-M" x="152" y="22" width="36" height="36"/><use href="#i-R" x="37" y="197" width="36" height="36"/><use href="#i-T" x="267" y="197" width="36" height="36"/>
+  <g font-size="13" font-weight="700" text-anchor="middle" fill="#f6f0e1"><text x="210" y="24" text-anchor="start">山</text><text x="55" y="262" dy="-6">川</text><text x="285" y="262" dy="-6">人類</text></g>
+  <g font-size="12.5" fill="#f1e2bb" font-weight="700"><text x="240" y="114">確実に奪う</text><text x="176" y="236" text-anchor="middle">確実に奪う</text><text x="100" y="114" text-anchor="end">確実に奪う</text></g>
+  <g font-size="12" fill="#a8c6cb" text-anchor="middle"><text x="170" y="150">矢印の逆向きは</text><text x="170" y="167">さいころ2・3で奪う</text></g>
  </svg>
+ <table class="mat"><thead><tr><th>自分</th><th>確実に奪える<small>自然浸食・2ターン</small></th><th>2・3で奪える<small>反自然浸食</small></th></tr></thead><tbody>
+  <tr><td><b style="color:var(--m)">山</b></td><td>人類</td><td>川</td></tr>
+  <tr><td><b style="color:var(--r)">川</b></td><td>山</td><td>人類</td></tr>
+  <tr><td><b style="color:var(--t)">人類</b></td><td>川</td><td>山</td></tr>
+ </tbody></table>
 
  <h3>さいころ（自分の目は自分にだけ効く）</h3>
  <ul>
