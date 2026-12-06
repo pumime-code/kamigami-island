@@ -235,10 +235,11 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
  <h3>1ターンの流れ</h3>
  <div class="flow"><div>1番目が宣告</div><div>2番目が宣告</div><div>3番目が宣告</div><div>全員が<br>さいころ</div></div>
  <p>順番は毎ターン1つずれる（前のターンの最後の人が次の先頭）。</p>
+ <p><b>序盤ルール：最初の3ターンは、拡大を選んだら2マス取る</b>（浸食を選んだときは1回だけ）。2マス目の白マスがなければ1マスで終わり。</p>
 
  <h3>宣告（1ターンに1つ）</h3>
  <ul>
-  <li><b>拡大</b>：隣の白マスを取る。その場で決まる。<b>最初の3ターンは2マスまで</b>取れる。</li>
+  <li><b>拡大</b>：隣の白マスを取る。その場で決まる。</li>
   <li><b>自然浸食</b>：相性のよい相手の隣のマスを、2ターンかけて確実に奪う。2ターン目は行動できない。</li>
   <li><b>反自然浸食</b>：相性の悪い相手の隣のマスを、さいころ2・3で奪う。</li>
  </ul>
@@ -448,8 +449,7 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
   <fieldset><legend>追加ルール</legend><div class="pills">
    <label><input type="checkbox" name="cards" checked><span>神器カード</span></label>
    <label><input type="checkbox" name="goals" checked><span>目標カード</span></label>
-   <label><input type="checkbox" name="qm" checked><span>？マス</span></label>
-   <label><input type="checkbox" name="open2" checked><span>序盤3ターンは拡大2マス</span></label></div></fieldset>
+   <label><input type="checkbox" name="qm" checked><span>？マス</span></label></div></fieldset>
   <fieldset><legend>プレイヤー（CPUにすると1人でも試せます）</legend><div class="who">
    <b style="color:var(--m)">山</b><div class="pills"><label><input type="radio" name="pM" value="h" checked><span>人</span></label><label><input type="radio" name="pM" value="c"><span>CPU</span></label></div>
    <b style="color:var(--r)">川</b><div class="pills"><label><input type="radio" name="pR" value="h"><span>人</span></label><label><input type="radio" name="pR" value="c" checked><span>CPU</span></label></div>
@@ -659,7 +659,7 @@ function doAct(p,i,a,saved){
   S.pending.push({by:p,t:i,v,kind:a.need==='two'?'two':'dice',need:a.need,age:0,boost:!!S.boost[p]});S.boost[p]=false;
   log(`${NM[p]}が${NM[v]}への浸食を宣告（${a.need==='two'?'自然浸食：2ターン':'反自然浸食：2・3が必要'}）`)}
  if(forced){S.forced=null;return}
- if(a.t==='x'&&S.cfg.open2&&S.turn<=3&&!S.xonly&&S.act===1&&S.acts[p].length===1&&S.owner[i]===p){S.xonly=true;S.act++;log(`序盤ボーナス：${NM[p]}はもう1マス拡大できる`)}
+ if(a.t==='x'&&S.turn<=3&&!S.xonly&&S.act===1&&S.acts[p].length===1&&S.owner[i]===p){S.xonly=true;S.act++;log(`序盤：${NM[p]}はもう1マス拡大する`)}
  S.act--;if(S.act<=0)nextDeclarer();else if(S.xonly&&!legalActs(p,'x').size){S.xonly=false;nextDeclarer()}
 }
 function qEvent(p,i,forced){
@@ -870,7 +870,7 @@ function showTurnPop(){
  else if(S.phase==='declare'){
   if(locked(a))L('自然浸食の2ターン目です。今回は<b>「継続する」</b>だけを押します。');
   else{const m=[...legalActs(a).values()],nx=m.filter(v=>v.t==='x').length,nb=m.filter(v=>v.t==='e'&&v.need==='two').length,na=m.filter(v=>v.t==='e'&&v.need!=='two').length;
-   L('<b>拡大</b>：光る白マスをタップ。すぐ自分のマスになる。'+(S.cfg.open2&&S.turn<=3?'<b>序盤ボーナスで2マスまで</b>取れる。':''),nx,!nx);
+   L('<b>拡大</b>：光る白マスをタップ。すぐ自分のマスになる。'+(S.turn<=3?'<b>序盤3ターンは2マス</b>取る。':''),nx,!nx);
    L('<b>自然浸食</b>：「2T」のマス。2ターンで確実に奪う。',nb,!nb);
    L('<b>反自然浸食</b>：「2-3」のマス。さいころ2・3で奪う。',na,!na);
    if(cardUsable(a))L(`<b>神器を開示</b>できる：「${CARDS[S.card[a]][0]}」`);
@@ -941,7 +941,7 @@ function render(){
   else if(S.mode==='jiage2'){pr='<b>地上げ</b>：移転先の白マスをタップ（選んだマスをもう一度タップで選び直し）';b='<button class="btn" data-a="cancel">やめる</button>'}
   else if(S.mode==='hyp'){pr='<b>催眠術</b>：誰の宣告を取り消させますか？（その人のこのターン最後の宣告）';b=hypTargets().map(q=>`<button class="btn" data-a="hyp:${q}">${NM[q]}の宣告を取り消す</button>`).join('')+'<button class="btn" data-a="cancel">やめる</button>'}
   else if(S.mode==='slow'){pr='<b>スロウ</b>：取り消したい浸食予約のマス（印のついたマス）をタップ';b='<button class="btn" data-a="cancel">やめる</button>'}
-  else if(S.xonly){pr=`<b>${NM[p]}</b>：序盤ボーナス！ もう1マス拡大できます（光る白マスをタップ）。`;b='<button class="btn" data-a="endx">拡大を終える</button>'}
+  else if(S.xonly){pr=`<b>${NM[p]}</b>：序盤3ターンは拡大2マス。もう1マス拡大してください（光る白マスをタップ）。`;b=''}
   else{pr=`<b>${NM[p]}</b>の番${S.act>1?`（あと${S.act}回）`:''}：光る隣のマスをタップ。白マス＝即拡大、斜線＝浸食（2-3＝反自然浸食、2T＝自然浸食）。`;
    b=`<button class="btn" data-a="pass">パス</button>`+(S.cfg.cards||S.cfg.goals?`<button class="btn" data-a="peek">手札を見る</button>`:'')+(cardUsable(p)?`<button class="btn" data-a="use">神器を開示する</button>`:'')}
  }else if(S.phase==='roll'){const r=S.order[S.ri];pr=`${S.ri?'':'全員の宣告が終わりました。'}<b>${NM[r]}</b>が自分のさいころを振ります（自分の浸食と6の判定に使う）。`+(S.turn===S.cfg.dis?' このターンは3人の合計で天変地異！':'');
@@ -1002,7 +1002,7 @@ $('again').addEventListener('click',()=>{clearTimeout(timer);timer=null;if(ON){o
 $('tosetup').addEventListener('click',()=>{$('endov').hidden=true;if(ON){leaveOnline();return}$('setup').hidden=false});
 $('sf').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);const turns=+f.get('turns');
  clearTimeout(timer);timer=null;
- newGame({size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on',open2:f.get('open2')==='on',ctl:{M:f.get('pM'),R:f.get('pR'),T:f.get('pT')}})});
+ newGame({size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on',ctl:{M:f.get('pM'),R:f.get('pR'),T:f.get('pT')}})});
 drawDie();
 
 // ================= オンライン対戦 =================
@@ -1015,7 +1015,7 @@ async function initOnline(){
  if(!DB||!UID){$('onnote').textContent='オンライン対戦に接続できませんでした（'+(window.__fbError||'通信エラー')+'）。ページを開き直してください。';$('mkroom').disabled=true;$('joinroom').disabled=true;return}
  try{const last=localStorage.getItem('room');if(last)$('codein').value=last;$('nick').value=localStorage.getItem('nick')||''}catch(e){}
 }
-function formCfg(){const f=new FormData($('sf'));const turns=+f.get('turns');return{size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on',open2:f.get('open2')==='on'}}
+function formCfg(){const f=new FormData($('sf'));const turns=+f.get('turns');return{size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on'}}
 async function makeRoom(){
  onErr('');let code='';for(let i=0;i<4;i++)code+=CODECH[rnd(CODECH.length)];
  try{await DB.doc('rooms/'+code).set({host:UID,seats:{M:null,R:null,T:null},cfg:formCfg(),status:'lobby',state:'',v:0,at:Date.now()});enterRoom(code)}
