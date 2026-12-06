@@ -61,6 +61,8 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 <style>
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .top h1{font-size:clamp(26px,6vw,36px)}
+.author{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;margin-right:auto;white-space:nowrap}
+.author:hover,.author:focus-visible{color:var(--sand);border-color:var(--sand)}
 .turn{color:var(--mute);font-size:14px}
 .turn b{color:var(--ink);font-size:18px}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
@@ -75,6 +77,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 </style>
 <header class="top">
  <h1>神々の島づくり</h1>
+ <a class="author" href="https://x.com/one_wan" target="_blank" rel="noopener">作成者：@one_wan（X）</a>
  <div class="turn" id="turn"></div>
 </header>
 <div class="chips" id="chips"></div>
