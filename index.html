@@ -68,7 +68,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .chip.now{border-color:var(--sand);box-shadow:0 0 0 3px rgba(241,226,187,.18)}
 .chip .sw{grid-row:span 2;width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
 .chip .sw svg{width:22px;height:22px}
-.chip .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .nm{font-weight:700;font-size:15px;white-space:nowrap;display:flex;gap:4px;align-items:baseline;min-width:0}.chip .rn{flex:none}.chip .nm small{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .chip .nm small{font-weight:500;color:var(--mute);font-size:12px}
 .chip .st{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip .cnt{grid-row:1/3;grid-column:3;font-size:22px;font-weight:700;line-height:1}
@@ -431,6 +431,14 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .hand{display:flex;gap:10px;justify-content:center;margin:14px 0}
 .hand .jc{margin:0;width:min(200px,46%);padding:12px;gap:6px}
 .hand .jc h3{font-size:20px}.hand .jc .num{font-size:32px}.hand .jc p{font-size:13px}.hand .jc small{font-size:12px;color:#7a5a1a}
+.jc.art{aspect-ratio:auto;align-content:start;gap:6px;padding:8px 8px 12px;text-align:left}
+.jc .pic{border-radius:10px;overflow:hidden;aspect-ratio:3/2;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.jc .pic svg{display:block;width:100%;height:100%}
+.jc .jt{display:flex;align-items:baseline;gap:6px;padding:2px 2px 0}
+.jc.art .num{font-size:22px!important;line-height:1}
+.jc.art h3{font-size:18px!important;margin:0;color:#2b2414;line-height:1.2}
+.jc.art small{padding:0 2px}
+.jc.art p{padding:0 2px;font-size:12.5px!important;line-height:1.45}
 .jc.goal{background:linear-gradient(160deg,#e3f1ea,#b9d8c9);box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 3px #4f8a73}
 .jc.goal .num{color:#2f6b55}
 .back.goal{background:repeating-linear-gradient(-45deg,#1d5a4a 0 10px,#164638 10px 20px)}
@@ -754,13 +762,66 @@ function cpuStep(){
  render();
 }
 
+
+// ---- カードのイラスト（オリジナルSVG） ----
+const hexPts=(cx,cy,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-90);return (cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)}).join(' ');
+const HX=(cx,cy,r,f,st)=>`<polygon points="${hexPts(cx,cy,r)}" fill="${f}" stroke="${st||'rgba(0,0,0,.25)'}" stroke-width="1.5"/>`;
+let artN=0;
+const SKY=(a,b)=>{const id='sky'+(++artN);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="120" height="80" fill="url(#${id})"/>`};
+const ART={
+ c1:()=>SKY('#3d2a6b','#7a4fb0')+`<circle cx="60" cy="42" r="34" fill="#fff" opacity=".12"/><circle cx="60" cy="42" r="24" fill="#fff" opacity=".12"/>
+  <path d="M60 10 92 20v20c0 18-14 30-32 36C42 70 28 58 28 40V20z" fill="#e8c35a" stroke="#7a5512" stroke-width="2.5"/>
+  <path d="M60 18 84 25v15c0 13-10 22-24 27-14-5-24-14-24-27V25z" fill="#f7e3a0"/><path d="M60 28l4 9 10 1-7.5 6.5L69 54l-9-5-9 5 2.5-9.5L46 38l10-1z" fill="#c0392b"/>`,
+ c2:()=>SKY('#f6c56b','#f3e0b0')+`<rect y="64" width="120" height="16" fill="#8a6a3a"/><path d="M84 64c4-10 14-10 22 0z" fill="#6b4f2a"/>
+  <rect x="18" y="54" width="50" height="11" rx="5.5" fill="#333"/><g fill="#777"><circle cx="25" cy="59.5" r="3"/><circle cx="37" cy="59.5" r="3"/><circle cx="49" cy="59.5" r="3"/><circle cx="61" cy="59.5" r="3"/></g>
+  <rect x="24" y="38" width="38" height="17" rx="3" fill="#f2b51e" stroke="#7a5512" stroke-width="1.5"/><rect x="44" y="27" width="16" height="13" rx="2" fill="#f2b51e" stroke="#7a5512" stroke-width="1.5"/><rect x="47" y="29.5" width="10" height="8" fill="#bfe6f5"/>
+  <path d="M60 42 82 20 100 44" fill="none" stroke="#f2b51e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 42 82 20 100 44" fill="none" stroke="#7a5512" stroke-width="1.2"/>
+  <path d="M96 42h12l-3 10h-9z" fill="#555"/>`,
+ c3:()=>SKY('#2a7fb8','#5fc0e8')+`<path d="M0 66q15-4 30 0t30 0 30 0 30 0V80H0z" fill="#1f6a9c"/>
+  <ellipse cx="26" cy="62" rx="22" ry="7" fill="#e9d39a"/><path d="M12 60q14-14 28 0z" fill="#5f8f3a"/>
+  <ellipse cx="96" cy="50" rx="16" ry="5.5" fill="#e9d39a"/><path d="M86 49q10-10 20 0z" fill="#5f8f3a"/>
+  <path d="M32 52Q60 6 92 42" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/><path d="M92 42l-9-1 4-7z" fill="#fff"/>`,
+ c4:()=>SKY('#1e3c4a','#2f6b7c')+`<g transform="rotate(-14 40 44)"><rect x="22" y="26" width="36" height="36" rx="7" fill="#f6efe0" stroke="#2b2414" stroke-width="2"/><circle cx="31" cy="35" r="3.5" fill="#2b2414"/><circle cx="40" cy="44" r="3.5" fill="#2b2414"/><circle cx="49" cy="53" r="3.5" fill="#2b2414"/></g>
+  <g transform="rotate(12 82 40)"><rect x="64" y="22" width="36" height="36" rx="7" fill="#f6efe0" stroke="#2b2414" stroke-width="2"/><circle cx="82" cy="40" r="4.5" fill="#c0392b"/></g>
+  <path d="M30 14Q60 -2 92 12" fill="none" stroke="#f1e2bb" stroke-width="3" stroke-linecap="round"/><path d="M92 12l-9-3 2 8z" fill="#f1e2bb"/>
+  <path d="M90 70Q60 84 28 70" fill="none" stroke="#f1e2bb" stroke-width="3" stroke-linecap="round"/><path d="M28 70l9 2-2-8z" fill="#f1e2bb"/>`,
+ c5:()=>SKY('#9fd3ea','#e8f4f8')+`<rect x="56" y="0" width="5" height="8" fill="#555"/><line x1="58.5" y1="8" x2="58.5" y2="24" stroke="#555" stroke-width="2"/><path d="M58.5 24c-6 0-6 8 0 8" fill="none" stroke="#555" stroke-width="2.5"/>
+  ${HX(58,44,13,'#e3b23a','#7a5512')}<path d="M52 47v-6l6-4 6 4v6z" fill="#fff7de"/>
+  <polygon points="${hexPts(98,62,12)}" fill="none" stroke="#2b2414" stroke-width="2" stroke-dasharray="4 3"/>
+  <path d="M72 50q14 0 18 6" fill="none" stroke="#c0392b" stroke-width="2.5"/><path d="M90 56l-1-8-6 4z" fill="#c0392b"/>
+  <polygon points="${hexPts(22,62,12)}" fill="#e9d39a" stroke="rgba(0,0,0,.25)"/>`,
+ c6:()=>SKY('#2b1a4a','#5a2f80')+[34,27,20,13,6].map((r,i)=>`<circle cx="60" cy="44" r="${r}" fill="${i%2?'#f1e2bb':'#8e5bd1'}"/>`).join('')+
+  `<line x1="60" y1="0" x2="86" y2="30" stroke="#d9c38a" stroke-width="1.5"/><circle cx="88" cy="33" r="7" fill="#e8c35a" stroke="#7a5512" stroke-width="1.5"/><path d="M82 26q6 4 12 0" fill="none" stroke="#fff" stroke-width="1" opacity=".6"/>`,
+ c8:()=>SKY('#3a5560','#6f8f99')+`<rect x="40" y="8" width="40" height="6" rx="2" fill="#7a5512"/><rect x="40" y="66" width="40" height="6" rx="2" fill="#7a5512"/>
+  <path d="M44 14h32c0 14-12 18-12 26s12 12 12 26H44c0-14 12-18 12-26s-12-12-12-26z" fill="#dff1f6" opacity=".85" stroke="#fff" stroke-width="1.5"/>
+  <path d="M48 18h24c-2 7-8 10-12 14-4-4-10-7-12-14z" fill="#e3b23a"/><path d="M60 42v18" stroke="#e3b23a" stroke-width="2" stroke-dasharray="2 3"/><path d="M48 66c3-8 9-10 12-10s9 2 12 10z" fill="#e3b23a"/>
+  <g fill="#fff" opacity=".8"><circle cx="22" cy="30" r="3"/><circle cx="96" cy="50" r="2.5"/></g>`,
+ zoro:()=>SKY('#155566','#1f7486')+HX(26,42,17,'#f1e2bb')+HX(60,42,17,'#f1e2bb')+HX(94,42,17,'#f1e2bb')+
+  `<g font-family="Kaisei Decol,serif" font-weight="700" font-size="15" text-anchor="middle" fill="#8a5a14"><text x="26" y="47">11</text><text x="60" y="47">22</text><text x="94" y="47">33</text></g>`,
+ peak:()=>SKY('#f7b267','#fde4c3')+`<circle cx="92" cy="22" r="11" fill="#fff3c4"/><path d="M0 80 40 26 58 50 72 32 120 80z" fill="#5d7f35"/><path d="M40 26 32 37l8-3 7 4zM72 32l-6 8 6-2 5 3z" fill="#fff"/>
+  <line x1="40" y1="26" x2="40" y2="8" stroke="#2b2414" stroke-width="1.8"/><path d="M40 8h14l-4 4 4 4H40z" fill="#c0392b"/>`,
+ coast:()=>SKY('#7fd0f0','#c8ecf8')+`<circle cx="26" cy="20" r="9" fill="#fff3c4"/><path d="M0 52q15-6 30 0t30 0 30 0 30 0V80H0z" fill="#2fa4dd"/>
+  <path d="M0 60q15-6 30 0t30 0 30 0 30 0" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M40 80c10-16 40-22 80-20V80z" fill="#efd9a0"/><path d="M90 60c2-12 6-20 4-30" stroke="#7a5512" stroke-width="3" fill="none"/><path d="M94 30q-12-4-18 4M94 30q10-8 18-2M94 30q-4 8 2 14" stroke="#4f8a3a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+ land:()=>SKY('#1d6f8a','#2b8fae')+'<g transform="translate(60 40) scale(1.55) translate(-60 -40)">'+[[60,40],[76,40],[44,40],[68,26],[52,26],[68,54],[52,54]].map(([x,y])=>HX(x,y,9.2,'#6f9d3e','#3e5c1f')).join('')+'</g>',
+ isle:()=>SKY('#1d6f8a','#3aa0c4')+HX(22,30,10,'#e9d39a')+HX(60,56,10,'#e9d39a')+HX(98,26,10,'#e9d39a')+HX(98,46,10,'#e9d39a')+
+  `<g fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"><path d="M8 64q8-4 16 0"/><path d="M80 70q8-4 16 0"/><path d="M40 14q8-4 16 0"/></g>`,
+ revive:()=>SKY('#f6d6c2','#fbeee6')+`<rect y="54" width="120" height="26" fill="#8a6a3a"/><path d="M30 54l8 10-6 8M86 54l-6 9 8 9" stroke="#5a4020" stroke-width="2" fill="none"/>
+  <path d="M60 56V34" stroke="#4f8a3a" stroke-width="3.5" stroke-linecap="round"/><path d="M60 42c-14 0-18-10-18-14 10 0 18 4 18 14zM60 36c12 0 16-10 16-14-10 0-16 4-16 14z" fill="#6fae45"/>
+  <circle cx="20" cy="30" r="6" fill="#ff6fae"/><circle cx="100" cy="28" r="6" fill="#ff9a2e"/>`
+};
+function cardHTML(kind,id,status){
+ const isG=kind==='goal',d=isG?GOALS[id]:CARDS[id],art=(ART[isG?id:'c'+id]||(()=>''))();
+ return `<div class="jc ${isG?'goal':''} art"><div class="pic"><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg></div>`
+  +`<div class="jt"><span class="num">${isG?'◎':MARK[id]}</span><h3>${d[0]}</h3></div><small>${isG?'目標':'神器'}${status||''}</small><p>${d[1]}</p></div>`;
+}
+
 // ---- 手札（他の人に見せない画面） ----
 let privFor=null;
 function openPriv(p,mode){privFor={p,mode};$('privin').innerHTML=`<h2 style="font-size:28px">${GN(p)}だけが見てください</h2><p class="lead">他の人は画面から目をそらしてください。</p><div class="hand">${S.cfg.cards?'<div class="jc back"><h3>神器</h3></div>':''}${S.cfg.goals?'<div class="jc back goal"><h3>目標</h3></div>':''}</div><button class="btn main" data-p="show">${mode==='deal'?'カードを引いて見る':'手札を見る'}</button>`;$('priv').hidden=false}
 $('priv').addEventListener('click',e=>{const a=e.target.closest('[data-p]')?.dataset.p;if(!a)return;const {p,mode}=privFor;
  if(a==='show'){const k=S.card[p],g=S.goal[p];$('privin').innerHTML=`<h2 style="font-size:24px">${NM[p]}の手札</h2><div class="hand">`
-  +(S.cfg.cards?`<div class="jc"><div class="num">${MARK[k]}</div><small>神器${S.rev[p]?'（開示済み）':''}</small><h3>${CARDS[k][0]}</h3><p>${CARDS[k][1]}</p></div>`:'')
-  +(S.cfg.goals?`<div class="jc goal"><div class="num">◎</div><small>目標</small><h3>${GOALS[g][0]}</h3><p>${GOALS[g][1]}</p></div>`:'')
+  +(S.cfg.cards?cardHTML('jingi',k,S.rev[p]?'（開示済み）':''):'')
+  +(S.cfg.goals?cardHTML('goal',g,''):'')
   +`</div><button class="btn main" data-p="hide">伏せる</button>`}
  else{$('priv').hidden=true;if(mode==='deal'){save();dealNext();render()}}});
 
@@ -791,8 +852,8 @@ function renderHand(){
  $('qtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.q===tab)));
  if(tab!=='hand')return;const p=mySeat,k=S.card[p],g=S.goal[p];
  $('qhand').innerHTML=`<h3>${GN(p)}の手札</h3><div class="hand">`
-  +(S.cfg.cards?`<div class="jc"><div class="num">${MARK[k]}</div><small>神器${S.rev[p]?'（開示済み）':'（伏せ）'}</small><h3>${CARDS[k][0]}</h3><p>${CARDS[k][1]}</p></div>`:'')
-  +(S.cfg.goals?`<div class="jc goal"><div class="num">◎</div><small>目標${S.grev[p]?'（公開済み）':'（伏せ）'}</small><h3>${GOALS[g][0]}</h3><p>${GOALS[g][1]}</p></div>`:'')+'</div>';
+  +(S.cfg.cards?cardHTML('jingi',k,S.rev[p]?'（開示済み）':'（伏せ）'):'')
+  +(S.cfg.goals?cardHTML('goal',g,S.grev[p]?'（公開済み）':'（伏せ）'):'')+'</div>';
 }
 function render(){
  if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
@@ -830,7 +891,7 @@ function render(){
   let st=S.phase==='deal'?(k<S.idx?'カード確認済み':now?'カードを引く':'待ち'):S.phase==='found'?(k<S.idx?'配置済み':now?'選択中':'待ち'):S.phase==='declare'?(S.forced&&S.forced.p===r?'催眠中':k<S.idx?(d.erode?'浸食':d.pass?'パス':'拡大'):now?'宣告中':'待ち'):S.phase==='roll'?(k<S.ri?`出目${S.dice[r]}`:now?'さいころ':'待ち'):S.phase==='bonus'?(S.bonus[0]===r?'1で拡大':''):S.phase==='six'?(S.six.by.includes(r)?'消す側':S.six.q.includes(r)?'対象':''):(S.ack&&S.dice[r]?`出目${S.dice[r]}`:'');
   if(S.cfg.cards&&S.phase!=='deal')st+=S.rev[r]?`・${MARK[S.card[r]]}${CARDS[S.card[r]][0]}`:'・神器伏せ';
   if(S.cfg.goals&&S.grev[r])st+=`・目標${GOALS[S.goal[r]][0]}`;
-  return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm">${k+1}. ${NM[r]} <small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)}</span><div class="st">${st}</div></div>`}).join('');
+  return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm"><span class="rn">${k+1}. ${NM[r]}</span><small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)}</span><div class="st">${st}</div></div>`}).join('');
  let pr='',b='';const fl=S.flash?`<span class="flash">${S.flash}</span>`:'';
  if(S.ack){const myAck=S.ack.some(r=>mine(r));pr=`さいころの結果：${S.order.map(q=>`${NM[q]} <b>${S.dice[q]}</b>`).join('・')}。`+(myAck?'結果を確認したら次へ。':`他のプレーヤーの確認待ち（${S.ack.map(r=>NM[r]).join('・')}）…`);
   b=(myAck?`<button class="btn main" data-a="ack">次へ</button>`:'')+ROLES.filter(q=>mine(q)&&has(q,4)).map(q=>S.order.map(t=>`<button class="btn" data-a="rr:${q}:${t}">${NM[q]}のサイコロマスター：${NM[t]}の目を振り直す</button>`).join('')).join('')}
