@@ -274,25 +274,10 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
  </ul>
 
  <h3>神器カード（1回だけ、好きなときに開示）</h3>
- <ul>
-  <li><b>絶対防御</b>：天変地異で自分のマスが消えない。</li>
-  <li><b>重機使用</b>：そのターン2回宣告できる。</li>
-  <li><b>飛び地作成</b>：離れた白マスに拡大できる。</li>
-  <li><b>サイコロマスター</b>：誰か1人の目を振り直させる。</li>
-  <li><b>地上げ</b>：相手のマス1つを好きな白マスへ移す。</li>
-  <li><b>催眠術</b>：先に宣告した人の宣告を1つ取り消す。</li>
-  <li><b>スロウ</b>：相手の浸食予約を1つ取り消す。</li>
- </ul>
+ <div class="gal" id="rbJingi"></div>
 
  <h3>目標カード（最後に開示して加点）</h3>
- <ul>
-  <li><b>ぞろ目</b>：エリア11・22・33が1つにつき+1点（残り4ターンで公開）。</li>
-  <li><b>頂の景色</b>：真ん中（19）を持てば+2点。</li>
-  <li><b>海辺の神</b>：外周を5マス以上で+2点。</li>
-  <li><b>大陸</b>：つながったかたまりが一番大きければ+2点。</li>
-  <li><b>飛び石</b>：3つ以上に分かれていれば+2点。</li>
-  <li><b>復興</b>：天変地異のエリアに3マス以上で+2点。</li>
- </ul>
+ <div class="gal" id="rbGoal"></div>
 
  <h3>？マス</h3>
  <p>拡大で踏むと、次のどれかが起きる。</p>
@@ -439,6 +424,8 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .jc.art h3{font-size:18px!important;margin:0;color:#2b2414;line-height:1.2}
 .jc.art small{padding:0 2px}
 .jc.art p{padding:0 2px;font-size:12.5px!important;line-height:1.45}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 4px}
+.gal .jc{width:auto;margin:0}
 .jc.goal{background:linear-gradient(160deg,#e3f1ea,#b9d8c9);box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 3px #4f8a73}
 .jc.goal .num{color:#2f6b55}
 .back.goal{background:repeating-linear-gradient(-45deg,#1d5a4a 0 10px,#164638 10px 20px)}
@@ -815,6 +802,8 @@ function cardHTML(kind,id,status){
   +`<div class="jt"><span class="num">${isG?'◎':MARK[id]}</span><h3>${d[0]}</h3></div><small>${isG?'目標':'神器'}${status||''}</small><p>${d[1]}</p></div>`;
 }
 
+$('rbJingi').innerHTML=[1,2,3,4,5,6,8].map(k=>cardHTML('jingi',k,'')).join('');
+$('rbGoal').innerHTML=Object.keys(GOALS).map(g=>cardHTML('goal',g,'')).join('');
 // ---- 手札（他の人に見せない画面） ----
 let privFor=null;
 function openPriv(p,mode){privFor={p,mode};$('privin').innerHTML=`<h2 style="font-size:28px">${GN(p)}だけが見てください</h2><p class="lead">他の人は画面から目をそらしてください。</p><div class="hand">${S.cfg.cards?'<div class="jc back"><h3>神器</h3></div>':''}${S.cfg.goals?'<div class="jc back goal"><h3>目標</h3></div>':''}</div><button class="btn main" data-p="show">${mode==='deal'?'カードを引いて見る':'手札を見る'}</button>`;$('priv').hidden=false}
