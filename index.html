@@ -399,6 +399,10 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .online h3{margin:0 0 4px;font-size:18px;color:var(--sand)}
 .onrow{display:flex;gap:8px;margin-top:8px}
 .onrow input{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#0b313c;color:var(--ink);font:700 18px/1 "Zen Maru Gothic",sans-serif;padding:0 12px;letter-spacing:.2em;text-transform:uppercase}
+.recs{margin-top:10px}.recs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700;color:var(--sand)}
+.recs ol{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.recs li{background:#0f3946;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.5}
+.recs li time{color:var(--mute);font-size:12px;display:block}.recs .pl{display:inline-block;margin-right:10px;white-space:nowrap}.recs .w{color:var(--sand);font-weight:700}
 .onerr{color:var(--bad);font-size:14px;min-height:1.2em;margin:6px 0 0}
 #lbcode{letter-spacing:.15em;color:var(--sand)}
 .seats{display:grid;gap:8px;margin:10px 0}
@@ -487,6 +491,7 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
    <div class="onrow"><button type="button" class="btn main" id="mkroom">部屋を作る</button></div>
    <div class="onrow"><input id="codein" maxlength="4" placeholder="部屋コード" autocomplete="off" aria-label="部屋コード"><button type="button" class="btn" id="joinroom">参加する</button></div>
    <p class="onerr" id="onerr"></p>
+   <details class="recs" id="recbox" hidden><summary>これまでの対戦記録</summary><ol id="reclist"></ol></details>
   </div>
  </form>
 </div>
@@ -564,7 +569,7 @@ function newGame(cfg){
  const keepIdx=[H.center,10,21,32],holes=5+rnd(8);let made=0,tries=0;
  const connected=()=>{const st=land.indexOf(true),seen=new Set([st]),q=[st];while(q.length){const u=q.pop();for(const v of H.nbs[u])if(land[v]&&!seen.has(v)){seen.add(v);q.push(v)}}return seen.size===land.filter(Boolean).length};
  while(made<holes&&tries<600){tries++;const i=rnd(N);if(!land[i]||keepIdx.includes(i))continue;land[i]=false;if(connected())made++;else land[i]=true}
- S={N,cols:2*cfg.size+1,rows:H.rows,nbs:H.nbs,cfg,land,owner:new Array(N).fill(null),zone:new Array(N).fill(0),q:new Array(N).fill(false),outer:[],num:[],
+ S={gid:Date.now().toString(36)+Math.random().toString(36).slice(2,7),N,cols:2*cfg.size+1,rows:H.rows,nbs:H.nbs,cfg,land,owner:new Array(N).fill(null),zone:new Array(N).fill(0),q:new Array(N).fill(false),outer:[],num:[],
   phase:'deal',turn:0,order:[],idx:0,act:1,decl:{},acts:{},pending:[],boost:{},skip:{},mode:null,jsel:-1,forced:null,
   card:{},rev:{M:false,R:false,T:false},goal:{},grev:{M:false,R:false,T:false},six:null,die:0,dice:{},ri:0,ack:false,log:[],flash:'',zonesOn:true,zoro:[],peak:-1};
  S.outer=land.map((l,i)=>l&&nb(i).filter(j=>land[j]).length<6);
@@ -1017,7 +1022,7 @@ function render(){
  if(cpuTurn()&&S.phase!=='end'&&!S.ack&&!timer&&!timer)timer=setTimeout(cpuStep,ON&&ON.host!==ON.uid?6000:cutNow?1100:S.phase==='roll'?700:520);
  if(ON)push();
 }
-function showEnd(){$('qpop').hidden=true;
+function showEnd(){$('qpop').hidden=true;if(ON)saveRecord();
  if(S.cfg.goals)ROLES.forEach(p=>greveal(p));
  const sc=ROLES.map(r=>{const [n,b]=score(r);return{r,n,b,t:n+b}}).sort((a,b)=>b.t-a.t),mx=sc[0].t,w=sc.filter(x=>x.t===mx).map(x=>GN(x.r));
  $('endt').textContent=w.length>1?`${w.join('と')}が引き分け`:`${w[0]}の島になった`;
@@ -1065,9 +1070,30 @@ let DB=null,USER=null,UID=null,unsubRoom=null,wq=Promise.resolve(),roomData=null
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const onErr=t=>{$('onerr').textContent=t};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- 対戦記録（オンライン対戦のみ・最新50件） ----
+const recRef=()=>DB&&DB.doc('records/log');
+const arr=v=>Array.isArray(v)?v:Object.values(v||{});
+async function saveRecord(){
+ if(!ON||!S||!S.gid||saveRecord.done===S.gid)return;
+ if(!ROLES.some(r=>ON.seats[r]===UID))return;saveRecord.done=S.gid;
+ const names=window.__roomNames||{};
+ const players=S.order.map(r=>{const [n,b]=score(r),id=ON.seats[r];return{r,name:isCpu(r)?'CPU':((ON.pn&&ON.pn[r])||names[id]||'参加者').slice(0,12),score:n+b,cpu:isCpu(r)}});
+ const mx=Math.max(...players.map(p=>p.score));
+ const entry={gid:S.gid,at:Date.now(),turns:S.cfg.turns,players,win:players.filter(p=>p.score===mx).map(p=>p.r)};
+ try{const sn=await recRef().get();const cur=sn.exists?sn.data():{};let items=arr(cur.items);
+  if(items.some(x=>x&&x.gid===S.gid))return;items=[entry,...items].slice(0,50);await recRef().set({items});loadRecords()}catch(e){}
+}
+async function loadRecords(){
+ try{const sn=await recRef().get();const cur=sn.exists?sn.data():{};const items=arr(cur.items).filter(Boolean);
+  $('recbox').hidden=!items.length;
+  $('reclist').innerHTML=items.slice(0,30).map(x=>{const d=new Date(x.at||0),ds=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+   return `<li><time>${ds}・${esc(String(x.turns||''))}ターン</time>`+arr(x.players).map(p=>`<span class="pl${arr(x.win).includes(p.r)?' w':''}">${arr(x.win).includes(p.r)?'★':''}${esc(NM[p.r]||'')}：${esc(String(p.name||''))} ${esc(String(p.score))}点</span>`).join('')+'</li>'}).join('');
+ }catch(e){}
+}
 async function initOnline(){
  try{DB=await claude.use('db');USER=await claude.use('user');UID=USER?await USER.id():null}catch(e){DB=null}
  if(!DB||!UID){$('onnote').textContent='オンライン対戦に接続できませんでした（'+(window.__fbError||'通信エラー')+'）。ページを開き直してください。';$('mkroom').disabled=true;$('joinroom').disabled=true;return}
+ loadRecords();
  try{const last=localStorage.getItem('room');if(last)$('codein').value=last;$('nick').value=localStorage.getItem('nick')||''}catch(e){}
 }
 function formCfg(){const f=new FormData($('sf'));const turns=+f.get('turns');return{size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on'}}
