@@ -118,7 +118,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 <div class="play">
 <div class="boardbox">
  <div id="board"></div>
- <div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label><label><input type="checkbox" id="showpop" checked> 手番の案内</label></div>
+
  <div class="legend">
   <span><i style="background:var(--pink);border-radius:50%"></i>天変地異：奇数で消える</span>
   <span><i style="background:var(--orange);border-radius:50%"></i>偶数で消える</span>
@@ -129,7 +129,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 </div>
 
 <style>
-.tg{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:13px;color:var(--mute);margin-top:6px}
+.tg{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:13px;color:var(--mute);margin-top:8px}
 .tg label{display:flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
 .tg input{width:18px;height:18px;accent-color:var(--sand)}
 .quick{margin-top:12px;background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:center}
@@ -152,8 +152,8 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 /* 横画面：左に盤と操作、右に3すくみ（上）とさいころの目（下） */
 @media (orientation:landscape) and (min-width:760px){
  .wrap{max-width:1280px}
- .play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);grid-template-areas:"board quick" "ctl quick" "log quick";column-gap:16px;align-items:start}
- .boardbox{grid-area:board}.play>.ctl{grid-area:ctl}.play>.log{grid-area:log}
+ .play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);grid-template-areas:"board quick" "ctl quick" "tg quick" "log quick";column-gap:16px;align-items:start}
+ .boardbox{grid-area:board}.play>.ctl{grid-area:ctl}.play>.tg{grid-area:tg}.play>.log{grid-area:log}
  .play>.quick,.play>.quick[hidden]{grid-area:quick;display:grid!important;grid-template-columns:minmax(0,1fr);margin-top:0;position:sticky;top:10px}
  .quick .tri{max-width:300px}
  #board{max-width:min(560px,max(300px,calc((100vh - 380px) * 1.1)))}
@@ -178,6 +178,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
  <div id="prompt">準備中…</div>
  <div class="btns" id="btns"></div>
 </div>
+<div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label><label><input type="checkbox" id="showpop" checked> 手番の案内</label></div>
 <div class="quick" id="quick" hidden>
  <div class="qtop"><div class="qtabs" id="qtabs" hidden role="tablist"><button type="button" data-q="tri" role="tab">3すくみ</button><button type="button" data-q="hand" role="tab">自分の手札</button></div><div id="qtri"><h3>浸食の3すくみ</h3><svg class="tri" viewBox="0 0 340 262" role="img" aria-label="自然浸食の向き：山は人類を、人類は川を、川は山を2ターンで確実に奪う。逆向きはさいころ2・3で奪う反自然浸食">
   <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1e2bb"/></marker></defs>
