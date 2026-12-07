@@ -933,7 +933,7 @@ function showQev(){const q=S.qev;if(!q)return;
  $('qpic').innerHTML=`<svg viewBox="0 0 120 80" aria-hidden="true">${QART[q.ev]}</svg>`;
  const b=$('qbad');b.className='qbad '+(q.good===true?'g':q.good===false?'b':'n');b.textContent=(q.good===true?'良いこと：':q.good===false?'悪いこと：':'')+QNAME[q.ev];
  $('qtext').textContent=q.text;const pic=$('qpic');pic.style.animation='none';void pic.offsetWidth;pic.style.animation='';$('qpop').hidden=false;
- clearTimeout(qTimer);qTimer=setTimeout(()=>{$('qpop').hidden=true},isCpu(q.p)?3000:6000)}
+ clearTimeout(qTimer);qTimer=setTimeout(()=>{$('qpop').hidden=true},3000)}
 $('qok').addEventListener('click',()=>{$('qpop').hidden=true});
 $('qpop').addEventListener('click',e=>{if(e.target.id==='qpop')$('qpop').hidden=true});
 function render(){
