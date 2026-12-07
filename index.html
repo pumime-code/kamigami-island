@@ -104,6 +104,14 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .cell i.no{position:absolute;top:24%;left:8%;font-style:normal;font-size:clamp(8px,2.2vw,11px);line-height:1;font-weight:700;color:#10222a;background:rgba(255,255,255,.8);border-radius:3px;padding:1px 2px}
 .cell i.no.pk{background:#fff;color:#a0461c}
 @keyframes pulse{to{filter:brightness(1.18)}}
+.cell .old{position:absolute;inset:3px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--sand);display:grid;place-items:center;pointer-events:none;animation:swapout 1s cubic-bezier(.55,0,.4,1) var(--d,0ms) both}
+.cell .old svg{width:58%;height:58%}
+.od-M{background:var(--m)!important}.od-R{background:var(--r)!important}.od-T{background:var(--t)!important}
+.cell.chg .f{animation:swapin 1s ease-out var(--d,0ms) both}
+.cell.chg:not(.hl):not(.hle):not(.hl6){animation:ringflash 1s ease-out var(--d,0ms) both}
+@keyframes swapout{0%{transform:scale(1) rotate(0);opacity:1}35%{transform:scale(1.06) rotate(0);opacity:1}100%{transform:scale(0) rotate(90deg);opacity:0}}
+@keyframes swapin{0%{transform:scale(.6);filter:brightness(1.6)}55%{transform:scale(1.08)}100%{transform:scale(1);filter:none}}
+@keyframes ringflash{0%,45%{background:#fff}100%{background:rgba(5,25,31,.55)}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--mute);margin-top:10px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 </style>
@@ -892,6 +900,7 @@ function showTurnPop(){
 $('tpok').addEventListener('click',()=>{$('turnpop').hidden=true;if($('tpoff').checked){$('showpop').checked=false;try{localStorage.setItem('pop','0')}catch(e){}}});
 $('turnpop').addEventListener('click',e=>{if(e.target.id==='turnpop')$('turnpop').hidden=true});
 $('showpop').addEventListener('change',()=>{try{localStorage.setItem('pop',$('showpop').checked?'1':'0')}catch(e){}});
+let prevOwn=null,anims={},prevGame='';
 function render(){
  if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
  const p=S.forced?S.forced.p:(['deal','found','declare'].includes(S.phase)?cur():null);
@@ -910,15 +919,22 @@ function render(){
  const pend={};S.pending.forEach(e=>pend[e.t]=e);
  $('board').style.setProperty('--cols',S.cols);
  const showAll=$('shownum').checked;
+ const now=performance.now(),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const gk=S.zone.join('')+S.land.map(Number).join('');if(gk!==prevGame){prevGame=gk;prevOwn=null;anims={}}
+ if(prevOwn&&prevOwn.length===S.owner.length&&!RM)S.owner.forEach((o,i)=>{if(o!==prevOwn[i]&&S.land[i])anims[i]={from:prevOwn[i],to:o,t:now}});
+ prevOwn=S.owner.slice();
  const cellH=i=>{
   if(!S.land[i])return `<i class="cell hole" aria-hidden="true">${showAll?`<span class="f"><i class="no">${S.num[i]}</i></span>`:''}</i>`;
   const o=S.owner[i],H=hl.get(i),e=pend[i];
-  const cls='cell'+(o?' o-'+o:'')+(S.zone[i]?' z'+S.zone[i]+(S.zonesOn?'':' zo'):'')+(H?' '+H.c:'')+(S.mode==='jiage2'&&i===S.jsel?' sel':'');
+  let an=anims[i];if(an&&now-an.t>=1000){delete anims[i];an=null}
+  const dly=an?`--d:-${Math.round(now-an.t)}ms;`:'';
+  const cls='cell'+(an?' chg':'')+(o?' o-'+o:'')+(S.zone[i]?' z'+S.zone[i]+(S.zonesOn?'':' zo'):'')+(H?' '+H.c:'')+(S.mode==='jiage2'&&i===S.jsel?' sel':'');
   const badge=S.cfg.goals&&i===S.peak?`<i class="no pk">${showAll?S.num[i]+' ':''}頂</i>`:(S.cfg.goals&&S.zoro.includes(i))||showAll?`<i class="no">${S.num[i]}</i>`:'';
-  return `<button class="${cls}" data-i="${i}" ${H?`style="--hc:${H.col}"`:'tabindex="-1"'} aria-label="エリア${S.num[i]} ${o?NM[o]:S.q[i]?'？マス':'白マス'}"><span class="f">`
+  return `<button class="${cls}" data-i="${i}" ${H?`style="--hc:${H.col};${dly}"`:`tabindex="-1" style="${dly}"`} aria-label="エリア${S.num[i]} ${o?NM[o]:S.q[i]?'？マス':'白マス'}"><span class="f">`
    +(o?`<svg><use href="#i-${o}"/></svg>`:S.q[i]?'<span class="q">？</span>':'')+badge
    +(e?`<em style="background:${CV[e.by]}">${e.kind==='two'?(e.age?'2/2':'1/2'):'2-3'}</em>`:'')
-   +(H&&H.lab?`<b>${H.lab}</b>`:'')+(S.zone[i]&&(S.zonesOn||S.cfg.goals)?'<i class="zd"></i>':'')+'</span></button>'};
+   +(H&&H.lab?`<b>${H.lab}</b>`:'')+(S.zone[i]&&(S.zonesOn||S.cfg.goals)?'<i class="zd"></i>':'')+'</span>'
+   +(an?`<span class="old ${an.from?'od-'+an.from:''}">${an.from?`<svg><use href="#i-${an.from}"/></svg>`:S.q[i]?'':''}</span>`:'')+'</button>'};
  $('board').innerHTML=S.rows.map(r=>`<div class="hrow">${r.map(cellH).join('')}</div>`).join('');
  const dl=S.cfg.dis-S.turn;
  $('turn').innerHTML=(S.phase==='deal'||S.phase==='found')?'<b>創成記</b>（0ターン目）':`ターン <b>${Math.min(S.turn,S.cfg.turns)}</b> / ${S.cfg.turns}${S.turn===S.cfg.turns?' <b style="color:var(--sand)">最終ターン</b>':''}　`+(S.zonesOn?(dl>0?`天変地異まで あと${dl}`:'<b style="color:var(--pink)">今ターン天変地異</b>'):'天変地異は終わった');
