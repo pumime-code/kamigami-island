@@ -145,6 +145,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .dt td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:middle}
 .dt td:first-child{width:34px}
 .dt .pip{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--sand);color:#2b2414;font-weight:700}
+.dt td small{display:block;color:var(--mute);font-size:12px}
 .dt tr.on td{background:rgba(241,226,187,.16)}
 .dt tr.on .pip{box-shadow:0 0 0 3px #fff}
 .quick .dis{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0}
@@ -197,12 +198,12 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
   <tr><td><b style="color:var(--t)">人類</b></td><td>川</td><td>山</td></tr>
  </tbody></table></div><div id="qhand" hidden></div></div>
  <div><h3>さいころチェックの目</h3><table class="dt" id="dt">
-  <tr data-n="1"><td><span class="pip">1</span></td><td>拡大できる白マスがあれば、1つ選んで拡大できる</td></tr>
-  <tr data-n="2"><td><span class="pip">2</span></td><td>反自然浸食が成功</td></tr>
-  <tr data-n="3"><td><span class="pip">3</span></td><td>反自然浸食が成功</td></tr>
-  <tr data-n="4"><td><span class="pip">4</span></td><td>この回に宣告した自然浸食が1ターンで完了</td></tr>
-  <tr data-n="5"><td><span class="pip">5</span></td><td>この回に宣告した自然浸食が1ターンで完了</td></tr>
-  <tr data-n="6"><td><span class="pip">6</span></td><td>自分が浸食していたら、浸食しなかった人のマスを1つずつ消す</td></tr>
+  <tr data-n="1"><td><span class="pip">1</span></td><td>拡大できる白マスがあれば、1つ選んで拡大できる<small>なければ何も起こらない</small></td></tr>
+  <tr data-n="2"><td><span class="pip">2</span></td><td>反自然浸食をしていれば成功<small>していなければ何も起こらない</small></td></tr>
+  <tr data-n="3"><td><span class="pip">3</span></td><td>反自然浸食をしていれば成功<small>していなければ何も起こらない</small></td></tr>
+  <tr data-n="4"><td><span class="pip">4</span></td><td>このターンに自然浸食を宣告していれば1ターンで完了<small>していなければ何も起こらない</small></td></tr>
+  <tr data-n="5"><td><span class="pip">5</span></td><td>このターンに自然浸食を宣告していれば1ターンで完了<small>していなければ何も起こらない</small></td></tr>
+  <tr data-n="6"><td><span class="pip">6</span></td><td>自分が浸食していれば、浸食しなかった人のマスを1つずつ消す<small>していなければ何も起こらない</small></td></tr>
  </table></div>
  <p class="dis" id="qdis"></p>
 </div>
@@ -278,6 +279,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
   <li><b>2・3</b>：反自然浸食が成功。</li>
   <li><b>4・5</b>：このターンの自然浸食が1ターンで完了。</li>
   <li><b>6</b>：自分が浸食していたら、浸食しなかった人のマスを1つずつ消す。</li>
+  <li>当てはまる浸食や白マスがなければ、何も起こらない。</li>
  </ul>
 
  <h3>天変地異と終了</h3>
@@ -692,14 +694,14 @@ function cont(p){save();S.decl[p].erode=true;log(`${NM[p]}は浸食を継続中`
 
 function fxText(p,d){
  const parts=[];
- if(d===1)parts.push(legalActs(p,'x').size?'隣の白マスを1つ拡大できる！':'拡大できる白マスがないので効果なし');
+ if(d===1)parts.push(legalActs(p,'x').size?'隣の白マスを1つ拡大できる！':'何も起こらない');
  else{
   for(const e of S.pending.filter(e=>e.by===p&&S.owner[e.t]===e.v)){const tx=`${NM[e.v]}への`;
    if(e.kind==='dice')parts.push(e.boost||e.need.includes(d)?`${tx}反自然浸食が成功！`:`${tx}反自然浸食は失敗…`);
    else if(e.age>=1||e.boost)parts.push(`${tx}自然浸食が完了！`);
    else if(d===4||d===5)parts.push(`${tx}自然浸食が1ターンで完了！`);}
-  if(d===6)parts.push(S.decl[p].erode?'浸食しなかった神のマスを1つずつ消せる！':'浸食していないので6の効果はなし');
-  if(!parts.length)parts.push(d<=3?'反自然浸食を宣告していないので効果なし':'このターンの自然浸食がないので効果なし');
+  if(d===6)parts.push(S.decl[p].erode?'浸食しなかった神のマスを1つずつ消せる！':'何も起こらない');
+  if(!parts.length)parts.push('何も起こらない');
  }
  if(S.turn===S.cfg.dis&&S.ri===2){const sum=Object.values(S.dice).reduce((a,b)=>a+b,0);parts.push(`合計${sum}で${sum%2?'ピンク':'橙'}のエリアに天変地異！`)}
  return parts.join(' ');
@@ -731,9 +733,9 @@ function resolve(re){
   S.flash=`天変地異！ 出目の合計${sum}で${z===1?'ピンク':'橙'}のエリアが白に戻った（${n}マス消失${g.length?'・'+g.map(p=>NM[p]).join('・')+'は絶対防御で無事':''}）`;log(S.flash)}
  S.six=null;const jobs=[];
  for(const p of S.order)if(D[p]===6){
-  if(!S.decl[p].erode){log(`${NM[p]}は6を出したが、浸食していないので効果なし`);continue}
+  if(!S.decl[p].erode){log(`${NM[p]}の6：浸食していないので何も起こらない`);continue}
   const q=S.order.filter(x=>!S.decl[x].erode&&cnt(x)>0);
-  if(q.length){jobs.push({by:[p],q});q.forEach(x=>hurt[x]=p);log(`6の目：${NM[p]}が${q.map(x=>NM[x]).join('・')}のマスを1つずつ消す`)}else log(`${NM[p]}の6：対象者がいないので効果なし`)}
+  if(q.length){jobs.push({by:[p],q});q.forEach(x=>hurt[x]=p);log(`6の目：${NM[p]}が${q.map(x=>NM[x]).join('・')}のマスを1つずつ消す`)}else log(`${NM[p]}の6：対象者がいないので何も起こらない`)}
  S.jobs=jobs;S.bonus=S.order.filter(p=>D[p]===1&&legalActs(p,'x').size>0);
  if(S.bonus.length){S.phase='bonus';log(`1の目：${S.bonus.map(p=>NM[p]).join('・')}が1マス拡大できる`)}else afterBonus();
  if(!re)for(const p of ROLES)if(isCpu(p)&&has(p,4)){const lost=before[p]-cnt(p)+(S.six&&[S.six,...S.six.rest].some(j=>j.q.includes(p))?1:0);
