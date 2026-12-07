@@ -425,6 +425,12 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .tp li.off{opacity:.45}
 .tpwarn{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,123,107,.15);color:#ffd2cb;font-size:14px}
 .tpoff{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);min-height:44px}
+#qpop{z-index:7}
+.qpic{width:min(64vw,260px);aspect-ratio:3/2;margin:0 auto;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.15);animation:qin .5s cubic-bezier(.2,.9,.3,1.3) both}
+.qpic svg{display:block;width:100%;height:100%}
+.qbad{display:inline-block;margin:14px 0 0;padding:4px 14px;border-radius:999px;font-weight:700;font-size:14px}
+.qbad.g{background:#cfe9b5;color:#24451a}.qbad.b{background:#ffd2cb;color:#6b1d12}.qbad.n{background:#dde6e8;color:#29404a}
+@keyframes qin{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 .rbox{text-align:center;width:min(420px,100%);background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:20px 18px}
 .rwho{font-family:"Kaisei Decol",serif;font-size:24px;margin:0 0 8px}
 .bigdie{width:min(52vw,210px);aspect-ratio:1;margin:0 auto;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
@@ -488,6 +494,9 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 <div class="ov" id="turnpop" hidden>
  <div class="card tp"><h2 id="tptitle"></h2><ul id="tplist"></ul><p class="tpwarn" id="tpwarn" hidden></p>
  <div class="sub"><button class="btn main" id="tpok">OK</button><label class="tpoff"><input type="checkbox" id="tpoff"> 次から表示しない</label></div></div>
+</div>
+<div class="ov" id="qpop" hidden>
+ <div class="rbox"><p class="rwho" id="qwho"></p><div class="qpic" id="qpic"></div><p class="qbad" id="qbad"></p><p class="rfx on" id="qtext"></p><button class="btn main" id="qok">OK</button></div>
 </div>
 <div class="ov" id="rollov" hidden>
  <div class="rbox"><p class="rwho" id="rwho"></p><div class="bigdie" id="bigdie"></div><p class="rfx" id="rfx"></p><button class="btn main" id="rok">OK</button></div>
@@ -681,13 +690,14 @@ function doAct(p,i,a,saved){
  S.act--;if(S.act<=0)nextDeclarer();else if(S.xonly&&!legalActs(p,'x').size){S.xonly=false;nextDeclarer()}
 }
 function qEvent(p,i,forced){
- const ev=rnd(5);let s;
- if(ev===0){if(forced)s='追い風…しかしこの場面では効果なし';else{S.act++;s='追い風！ もう1回行動できる'}}
+ const ev=rnd(5);let s,good=ev<2,res;
+ if(ev===0){if(forced){s='追い風…しかし何も起こらない';good=null}else{S.act++;s='追い風！ もう1回行動できる'}}
  else if(ev===1){S.boost[p]=true;s='加速！ 次の浸食は次のさいころチェックで必ず成功'}
- else if(ev===2){const m=S.owner.map((o,k)=>o===p&&k!==i?k:-1).filter(k=>k>=0);if(m.length){S.owner[m[rnd(m.length)]]=null;s='地すべり… 自分のマスが1つ白に戻った'}else s='地すべり…しかし何も起きなかった'}
+ else if(ev===2){const m=S.owner.map((o,k)=>o===p&&k!==i?k:-1).filter(k=>k>=0);if(m.length){S.owner[m[rnd(m.length)]]=null;s='地すべり… 自分のマスが1つ白に戻った'}else {s='地すべり…しかし何も起こらない';good=null}}
  else if(ev===3){S.skip[p]=true;s='足止め… 次のターンは行動できない'}
  else{S.owner[i]=null;s='嵐… このマスは白に戻った'}
  S.flash=`？マス（${NM[p]}）：${s}`;log(S.flash);
+ S.qevN=(S.qevN||0)+1;S.qev={p,ev,good,text:s};
 }
 function pass(p){save();S.decl[p].pass=true;log(`${NM[p]}はパス`);nextDeclarer()}
 function cont(p){save();S.decl[p].erode=true;log(`${NM[p]}は浸食を継続中`);nextDeclarer()}
@@ -910,6 +920,22 @@ $('tpok').addEventListener('click',()=>{$('turnpop').hidden=true;if($('tpoff').c
 $('turnpop').addEventListener('click',e=>{if(e.target.id==='turnpop')$('turnpop').hidden=true});
 $('showpop').addEventListener('change',()=>{try{localStorage.setItem('pop',$('showpop').checked?'1':'0')}catch(e){}});
 let prevOwn=null,anims={},prevGame='';
+let lastQev=null,qTimer=null;
+const QART=[
+ `<rect width="120" height="80" fill="#8fd3f0"/><circle cx="96" cy="20" r="9" fill="#fff3c4"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M10 30h60q14 0 14-10t-10-8"/><path d="M18 46h76q14 0 14 10t-10 8"/><path d="M8 62h44"/></g><path d="M78 54l14-8-2 16z" fill="#e3b23a"/>`,
+ `<rect width="120" height="80" fill="#2b3f6b"/><g fill="#e3b23a"><path d="M30 20l26 20-26 20z"/><path d="M56 20l26 20-26 20z"/></g><g stroke="#f1e2bb" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M8 30h14M4 40h18M8 50h14"/></g>`,
+ `<rect width="120" height="80" fill="#c9b08a"/><path d="M0 18 120 70V80H0z" fill="#8a6a3a"/><path d="M0 18 40 36" stroke="#5a4020" stroke-width="2"/><g fill="#6b5030"><circle cx="64" cy="52" r="6"/><circle cx="84" cy="62" r="4.5"/><circle cx="100" cy="68" r="3.5"/></g><path d="M30 34l6 8M52 44l5 7" stroke="#f6efe0" stroke-width="2" stroke-linecap="round"/>`,
+ `<rect width="120" height="80" fill="#3a5560"/><polygon points="60,12 82,24 82,48 60,60 38,48 38,24" fill="#c0392b" stroke="#fff" stroke-width="3"/><text x="60" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">止</text><path d="M20 70h80" stroke="#f1e2bb" stroke-width="3" stroke-dasharray="6 5"/>`,
+ `<rect width="120" height="80" fill="#24323a"/><path d="M28 40a14 14 0 0 1 14-14 18 18 0 0 1 34 4 12 12 0 0 1 2 24H34a10 10 0 0 1-6-14z" fill="#8a98a0"/><path d="M62 52 54 64h8l-6 12 16-16h-8l6-8z" fill="#f2c94c"/><g stroke="#7fb2d6" stroke-width="2.5" stroke-linecap="round"><path d="M36 60l-4 8M46 60l-4 8M84 60l-4 8"/></g>`];
+const QNAME=['追い風','加速','地すべり','足止め','嵐'];
+function showQev(){const q=S.qev;if(!q)return;
+ $('qwho').innerHTML=`<span style="color:${CV[q.p]}">${GN(q.p)}</span>が？マスを踏んだ`;
+ $('qpic').innerHTML=`<svg viewBox="0 0 120 80" aria-hidden="true">${QART[q.ev]}</svg>`;
+ const b=$('qbad');b.className='qbad '+(q.good===true?'g':q.good===false?'b':'n');b.textContent=(q.good===true?'良いこと：':q.good===false?'悪いこと：':'')+QNAME[q.ev];
+ $('qtext').textContent=q.text;const pic=$('qpic');pic.style.animation='none';void pic.offsetWidth;pic.style.animation='';$('qpop').hidden=false;
+ clearTimeout(qTimer);qTimer=setTimeout(()=>{$('qpop').hidden=true},isCpu(q.p)?3000:6000)}
+$('qok').addEventListener('click',()=>{$('qpop').hidden=true});
+$('qpop').addEventListener('click',e=>{if(e.target.id==='qpop')$('qpop').hidden=true});
 function render(){
  if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
  const p=S.forced?S.forced.p:(['deal','found','declare'].includes(S.phase)?cur():null);
@@ -979,6 +1005,7 @@ function render(){
  if(other&&S.phase!=='end'){const w=actor().map(GN).join('・');pr=`<b>${w}</b>の番です。相手の操作を待っています…`;b=''}
  $('prompt').innerHTML=pr+fl;$('btns').innerHTML=b;
  $('log').innerHTML=S.log.slice(0,60).map(l=>`<p><span>${l.t?l.t+'T':'創成'}</span>${l.s}</p>`).join('');
+ if(S.qevN!==lastQev){if(lastQev!==null&&S.qevN&&S.qev&&S.qevN>lastQev)showQev();lastQev=S.qevN||0}
  $('undo').disabled=!!ON||!hist.length;renderHand();drawDie();
  document.querySelectorAll('#dt tr').forEach(r=>r.classList.toggle('on',S.turn>0&&Object.values(S.dice||{}).includes(+r.dataset.n)));
  $('qdis').innerHTML=S.zonesOn?`天変地異（${S.cfg.dis}ターン目、3人の出目の合計）：奇数→<b style="color:var(--pink)">ピンク</b>、偶数→<b style="color:var(--orange)">橙</b>のエリアが白に戻る。反自然浸食＝2・3で成功／自然浸食＝2ターンで確実。`:'天変地異は終わりました。反自然浸食＝2・3で成功／自然浸食＝2ターンで確実。';
@@ -990,7 +1017,7 @@ function render(){
  if(cpuTurn()&&S.phase!=='end'&&!S.ack&&!timer&&!timer)timer=setTimeout(cpuStep,ON&&ON.host!==ON.uid?6000:cutNow?1100:S.phase==='roll'?700:520);
  if(ON)push();
 }
-function showEnd(){
+function showEnd(){$('qpop').hidden=true;
  if(S.cfg.goals)ROLES.forEach(p=>greveal(p));
  const sc=ROLES.map(r=>{const [n,b]=score(r);return{r,n,b,t:n+b}}).sort((a,b)=>b.t-a.t),mx=sc[0].t,w=sc.filter(x=>x.t===mx).map(x=>GN(x.r));
  $('endt').textContent=w.length>1?`${w.join('と')}が引き分け`:`${w[0]}の島になった`;
