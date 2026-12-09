@@ -358,7 +358,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
  <h3>神器カードの使いどころ</h3>
  <ul>
   <li><b>重機使用</b>：自然浸食と拡大を同じターンにやると、守りと攻めを一度にできる。</li>
-  <li><b>絶対防御</b>：開示は天変地異のターンの自分の宣告まで待つと、それまで手の内を読まれない。</li>
+  <li><b>絶対防御</b>：天変地異の直前に自動で開示されるので、自分で使う必要はない。持っているなら、天変地異のエリアに安心して広げられる。</li>
   <li><b>サイコロマスター</b>：相手の6や天変地異の合計など、自分に不利な1つの目だけを振り直させるのが強い。</li>
   <li><b>地上げ</b>：相手のマスを天変地異エリアや孤立した場所へ移すと、あとで消えたり狙いやすくなる。相手のかたまりを切る使い方もある。</li>
   <li><b>催眠術</b>：自分が後の順番のときほど、取り消せる相手が多い。</li>
@@ -534,7 +534,7 @@ const rotR=(a,k)=>{k=((k%3)+3)%3;return a.slice(3-k).concat(a.slice(0,3-k))};
 const ER={M:{R:[2,3],T:'two'},R:{T:[2,3],M:'two'},T:{M:[2,3],R:'two'}};
 const MARK=['','①','②','③','④','⑤','⑥','','⑦'];
 const CARDS=[null,
- ['絶対防御','天変地異で自分のマスが消えない（浸食は受ける）。天変地異より前に開示する。'],
+ ['絶対防御','天変地異で自分のマスが消えない（浸食は受ける）。天変地異の直前に自動で開示される。'],
  ['重機使用','開示したターンは2回宣告できる。拡大・反自然浸食・自然浸食の組み合わせは自由。'],
  ['飛び地作成','1回だけ、隣接していない白マスに拡大できる（浸食は不可）。'],
  ['サイコロマスター','さいころチェックの結果を見てから、誰か1人の出目を1回だけ振り直させられる。'],
@@ -642,7 +642,7 @@ function cardUsable(p){return usableCards(p).length>0}
 function usableCards(p){return held(p).filter(k=>cardUsableK(p,k))}
 function cardUsableK(p,k){
  if(!S.cfg.cards||S.phase!=='declare'||S.forced||S.mode||locked(p))return false;
- if(k===1)return S.zonesOn;
+ if(k===1)return false;
  if(k===2)return true;
  if(k===3)return whites().length>0;
  if(k===5)return whites().length>0&&jiageFrom(p).length>0;
@@ -750,7 +750,7 @@ function resolve(re){
   else{e.age++;if(e.age>=2||e.boost||((die===4||die===5)&&e.age===1)){S.owner[e.t]=e.by;hurt[e.v]=e.by;log(`${tx}の自然浸食が完了${e.age===1&&!e.boost?`（${die}で短縮）`:''}`)}else keep.push(e)}
  }
  S.pending=keep;
- if(S.turn===S.cfg.dis){const sum=D.M+D.R+D.T,z=sum%2?1:2,g=ROLES.filter(p=>S.cfg.cards&&((S.guard&&S.guard[p])||(S.rev[p]&&S.card[p]===1)));let n=0;
+ if(S.turn===S.cfg.dis){if(S.cfg.cards)ROLES.forEach(p=>{if(has(p,1)){swapTo(p,1);reveal(p);log(`${NM[p]}の絶対防御が天変地異の前に自動で開示された`)}});S.deck=(S.deck||[]).filter(c=>c!==1);const sum=D.M+D.R+D.T,z=sum%2?1:2,g=ROLES.filter(p=>S.cfg.cards&&((S.guard&&S.guard[p])||(S.rev[p]&&S.card[p]===1)));let n=0;
   S.land.forEach((l,i)=>{if(S.zone[i]===z&&!g.includes(S.owner[i])){if(S.owner[i])n++;S.owner[i]=null}});
   S.zonesOn=false;S.pending=S.pending.filter(e=>S.owner[e.t]===e.v);
   S.flash=`天変地異！ 出目の合計${sum}で${z===1?'ピンク':'橙'}のエリアが白に戻った（${n}マス消失${g.length?'・'+g.map(p=>NM[p]).join('・')+'は絶対防御で無事':''}）`;log(S.flash)}
