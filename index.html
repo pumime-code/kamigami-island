@@ -507,10 +507,13 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
    <b style="color:var(--r)">川</b><div class="pills"><label><input type="radio" name="pR" value="h"><span>人</span></label><label><input type="radio" name="pR" value="c" checked><span>CPU</span></label></div>
    <b style="color:var(--t)">人類</b><div class="pills"><label><input type="radio" name="pT" value="h"><span>人</span></label><label><input type="radio" name="pT" value="c" checked><span>CPU</span></label></div>
   </div></fieldset>
+  <fieldset><legend>CPUの強さ</legend><div class="pills">
+   <label><input type="radio" name="lv" value="easy" checked><span>やさしい</span></label>
+   <label><input type="radio" name="lv" value="hard"><span>つよい</span></label></div></fieldset>
   <button class="btn main" style="width:100%">この端末で遊ぶ</button>
   <div class="online" id="onlinebox">
    <h3>オンライン対戦</h3>
-   <p class="lead" id="onnote">それぞれの端末から同じ部屋に入って遊びます。上の設定（終了ターン・カード・？マス）がそのまま部屋の設定になります。</p>
+   <p class="lead" id="onnote">それぞれの端末から同じ部屋に入って遊びます。上の設定（終了ターン・カード・？マス・CPUの強さ）がそのまま部屋の設定になります。</p>
    <div class="onrow"><input id="nick" maxlength="10" placeholder="あなたのなまえ" autocomplete="nickname" aria-label="あなたのなまえ" style="letter-spacing:0;text-transform:none"></div>
    <div class="onrow"><button type="button" class="btn main" id="mkroom">部屋を作る</button></div>
    <div class="onrow"><input id="codein" maxlength="4" placeholder="部屋コード" autocomplete="off" aria-label="部屋コード"><button type="button" class="btn" id="joinroom">参加する</button></div>
@@ -809,7 +812,7 @@ function resolve(re){
  S.jobs=jobs;S.bonus=S.order.filter(p=>D[p]===1&&legalActs(p,'x').size>0);
  if(S.bonus.length){S.phase='bonus';log(`1の目：${S.bonus.map(p=>NM[p]).join('・')}が1マス拡大できる`)}else afterBonus();
  if(!re)for(const p of ROLES)if(isCpu(p)&&has(p,4)){const lost=before[p]-cnt(p)+(S.six&&[S.six,...S.six.rest].some(j=>j.q.includes(p))?1:0);
-  if((lost>0||fails[p])&&Math.random()<.75){rerollBy(p,fails[p]?p:(hurt[p]||ROLES[rnd(3)]));return}}
+  if((lost>0||fails[p])&&Math.random()<(lvl(p)==='hard'?1:.6)){rerollBy(p,fails[p]?p:(hurt[p]||ROLES[rnd(3)]));return}}
  {const h=ROLES.filter(p=>!isCpu(p));S.ack=h.length?h:false}
 }
 function rerollBy(p,t){if(!S.pre)return;const keepLog=S.log.slice();S=JSON.parse(S.pre);S.pre=null;S.log=keepLog;swapTo(p,4);reveal(p);
@@ -826,13 +829,23 @@ function endTurn(){if(S.turn>=S.cfg.turns){S.phase='end';return}S.turn++;S.phase
 
 // ---- CPU ----
 function goalBias(p,i){const g=S.goal[p];if(!S.cfg.goals)return 0;return g==='peak'&&i===S.peak?1.6:g==='zoro'&&S.zoro.includes(i)?1.4:g==='coast'&&S.outer[i]?.8:g==='revive'&&S.zone[i]?.8:0}
-function cpuPick(p,acts){let best=null,bs=-1e9;for(const [i,a] of acts){let s=Math.random()*1.6;
- if(a.t==='x')s+=2+(S.q[i]?.8:0)+goalBias(p,i)+nb(i).filter(j=>S.land[j]&&!S.owner[j]).length*.3-(S.zone[i]&&S.zonesOn&&S.turn>=S.cfg.dis-3?1.5:0);
- else s+=a.need==='two'?2.6:1.8;if(s>bs){bs=s;best=[i,a]}}return best}
+const lvl=p=>(S.cfg.lvp&&S.cfg.lvp[p])||S.cfg.lv||'easy';
+function cpuPick(p,acts){const hard=lvl(p)==='hard',L=[...acts];if(!L.length)return null;
+ if(hard){   // つよい：拡大を最優先（広がれる場所・目標・天変地異を考える）→自然浸食→反自然浸食は最後
+  const lead=ROLES.filter(q=>q!==p).sort((a,b)=>cnt(b)-cnt(a))[0],nearDis=S.zonesOn&&S.turn>=S.cfg.dis-3&&!has(p,1);let best=null,bs=-1e9;
+  for(const [i,a] of L){let s=Math.random()*.3;
+   if(a.t==='x')s+=10+nb(i).filter(j=>S.land[j]&&!S.owner[j]).length*.5+goalBias(p,i)*1.3+(S.q[i]?.3:0)-(S.zone[i]&&nearDis?2.2:0);
+   else if(a.need==='two')s+=5+(S.owner[i]===lead?1:0)-(S.zone[i]&&S.zonesOn&&S.turn>=S.cfg.dis-2?3:0);
+   else s+=1+(S.boost[p]?6:0)+(S.owner[i]===lead?.5:0);
+   if(s>bs){bs=s;best=[i,a]}}return best}
+ if(Math.random()<.3)return L[rnd(L.length)];   // やさしい：ときどき適当に選ぶ・浸食（特に反自然浸食）を好む
+ let best=null,bs=-1e9;for(const [i,a] of L){let s=Math.random()*2.6;
+ if(a.t==='x')s+=2+(S.q[i]?.8:0)+goalBias(p,i)*.5+nb(i).filter(j=>S.land[j]&&!S.owner[j]).length*.2;
+ else s+=a.need==='two'?2.4:2.6;if(s>bs){bs=s;best=[i,a]}}return best}
 function cpuCard(p){
  for(const k of usableCards(p)){swapTo(p,k);const u=cpuCardK(p,k);if(u)return u}return false}
 function cpuCardK(p,k){
- const r=Math.random();
+ const r=Math.random()*(lvl(p)==='hard'?.6:1.3);
  if(k===1&&S.turn>=S.cfg.dis-1&&S.owner.some((o,i)=>o===p&&S.zone[i])){save();reveal(p);return true}
  if(k===2&&S.turn>=3&&r<.2){save();reveal(p);S.act++;return true}
  if(k===3&&S.turn>=2&&r<.15){const w=whites(),t=w.slice().sort((a,b)=>goalBias(p,b)-goalBias(p,a))[0];save();reveal(p);doAct(p,t,{t:'x',enc:true},true);return 'done'}
@@ -1188,7 +1201,7 @@ $('again').addEventListener('click',()=>{clearTimeout(timer);timer=null;if(ON){o
 $('tosetup').addEventListener('click',()=>{$('endov').hidden=true;if(ON){leaveOnline();return}$('setup').hidden=false});
 $('sf').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);const turns=+f.get('turns');
  clearTimeout(timer);timer=null;
- newGame({size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on',ctl:{M:f.get('pM'),R:f.get('pR'),T:f.get('pT')}})});
+ newGame({size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on',lv:f.get('lv')||'easy',ctl:{M:f.get('pM'),R:f.get('pR'),T:f.get('pT')}})});
 drawDie();
 
 // ================= オンライン対戦 =================
@@ -1222,7 +1235,7 @@ async function initOnline(){
  loadRecords();
  try{const last=localStorage.getItem('room');if(last)$('codein').value=last;$('nick').value=localStorage.getItem('nick')||''}catch(e){}
 }
-function formCfg(){const f=new FormData($('sf'));const turns=+f.get('turns');return{size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on'}}
+function formCfg(){const f=new FormData($('sf'));const turns=+f.get('turns');return{size:3,turns,dis:turns-5,cards:f.get('cards')==='on',goals:f.get('goals')==='on',qm:f.get('qm')==='on',lv:f.get('lv')||'easy'}}
 async function makeRoom(){
  onErr('');let code='';for(let i=0;i<4;i++)code+=CODECH[rnd(CODECH.length)];
  try{await DB.doc('rooms/'+code).set({host:UID,seats:{M:null,R:null,T:null},cfg:formCfg(),status:'lobby',state:'',v:0,at:Date.now()});enterRoom(code)}
