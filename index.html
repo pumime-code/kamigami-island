@@ -203,7 +203,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
   <tr data-n="3"><td><span class="pip">3</span></td><td>反自然浸食をしていれば成功</td></tr>
   <tr data-n="4"><td><span class="pip">4</span></td><td>このターンに自然浸食を宣告していれば1ターンで完了</td></tr>
   <tr data-n="5"><td><span class="pip">5</span></td><td>このターンに自然浸食を宣告していれば1ターンで完了</td></tr>
-  <tr data-n="6"><td><span class="pip">6</span></td><td>自分が浸食していれば、浸食しなかった人のマスを1つずつ消す</td></tr>
+  <tr data-n="6"><td><span class="pip">6</span></td><td>自分が浸食していれば、浸食しなかった人のマスを1つずつ消す（自然浸食の2ターン目なら神器カードを引くのも可）</td></tr>
  </table></div>
  <p class="dis" id="qdis"></p>
 </div>
@@ -278,7 +278,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
   <li><b>1</b>：隣の白マスを1つ拡大できる。</li>
   <li><b>2・3</b>：反自然浸食が成功。</li>
   <li><b>4・5</b>：このターンの自然浸食が1ターンで完了。</li>
-  <li><b>6</b>：自分が浸食していたら、浸食しなかった人のマスを1つずつ消す。</li>
+  <li><b>6</b>：自分が浸食していたら、浸食しなかった人のマスを1つずつ消す。<b>自然浸食の2ターン目</b>なら、消す代わりに神器カードを1枚引いてもよい。</li>
   <li>当てはまる浸食や白マスがなければ、何も起こらない。</li>
  </ul>
 
@@ -449,6 +449,7 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .jc.fo{animation:cardout .32s ease-in both}.jc.fi{animation:cardin .55s cubic-bezier(.2,.9,.3,1.15) both}
 @keyframes cardout{to{transform:rotateY(90deg) scale(.95);filter:brightness(1.3)}}
 @keyframes cardin{from{transform:rotateY(-90deg) scale(.95);filter:brightness(1.4)}to{transform:none;filter:none}}
+.hand{flex-wrap:wrap;}
 .hand{display:flex;gap:10px;justify-content:center;margin:14px 0}
 .hand .jc{margin:0;width:min(200px,46%);padding:12px;gap:6px}
 .hand .jc h3{font-size:20px}.hand .jc .num{font-size:32px}.hand .jc p{font-size:13px}.hand .jc small{font-size:12px;color:#7a5a1a}
@@ -588,7 +589,8 @@ function newGame(cfg){
  const fin=S.order.slice();S.base=rotR(fin,-(cfg.turns-1));
  log(`最初のさいころ：山${rolls.M}・川${rolls.R}・人類${rolls.T}`);
  log(`拠点は${S.order.map(p=>NM[p]).join('→')}の順に選ぶ。拡大期1ターン目は${S.base.map(p=>NM[p]).join('→')}、最終ターンは${fin.map(p=>NM[p]).join('→')}（${NM[fin[2]]}が最後）`);
- if(cfg.cards){const deck=[1,2,3,4,5,6,8].sort(()=>Math.random()-.5);ROLES.forEach((p,k)=>S.card[p]=deck[k])}
+ if(cfg.cards){const deck=[1,2,3,4,5,6,8].sort(()=>Math.random()-.5);ROLES.forEach((p,k)=>S.card[p]=deck[k]);S.deck=deck.slice(3)}
+ S.extra={M:[],R:[],T:[]};S.usedC={M:[],R:[],T:[]};S.guard={};
  if(cfg.goals){const gd=Object.keys(GOALS).sort(()=>Math.random()-.5);ROLES.forEach((p,k)=>S.goal[p]=gd[k])}
  if(cfg.cards||cfg.goals)log(`${[cfg.cards?'神器カード':'',cfg.goals?'目標カード':''].filter(Boolean).join('と')}を1枚ずつ引いて伏せる`);
  else S.phase='found';
@@ -599,9 +601,14 @@ const log=s=>S.log.unshift({t:S.turn,s});
 const cnt=p=>S.owner.filter(o=>o===p).length;
 const cur=()=>S.order[S.idx];
 const isCpu=p=>S.cfg.ctl[p]==='c';
-const has=(p,k)=>S.cfg.cards&&S.card[p]===k&&!S.rev[p];
+const held=p=>S.cfg.cards?[...(S.rev[p]?[]:[S.card[p]]),...((S.extra&&S.extra[p])||[])]:[];
+const has=(p,k)=>held(p).includes(k);
+function swapTo(p,k){if(S.card[p]===k&&!S.rev[p])return;const ex=S.extra[p],i=ex.indexOf(k);if(i<0)return;ex.splice(i,1);if(!S.rev[p])ex.unshift(S.card[p]);S.card[p]=k;S.rev[p]=false}
+function addCard(p,k){S.extra=S.extra||{M:[],R:[],T:[]};if(S.rev[p]&&!S.extra[p].length){S.card[p]=k;S.rev[p]=false}else S.extra[p].push(k)}
 const greveal=p=>{if(S.grev[p])return;S.grev[p]=true;log(`${NM[p]}の目標カードは「${GOALS[S.goal[p]][0]}」`)};
-const reveal=p=>{S.rev[p]=true;log(`${NM[p]}が神器${MARK[S.card[p]]}「${CARDS[S.card[p]][0]}」を開示`)};
+const reveal=p=>{const k=S.card[p];log(`${NM[p]}が神器${MARK[k]}「${CARDS[k][0]}」を開示`);
+ S.usedC=S.usedC||{M:[],R:[],T:[]};S.guard=S.guard||{};S.usedC[p].push(k);if(k===1)S.guard[p]=true;
+ const ex=(S.extra&&S.extra[p])||[];if(ex.length){S.card[p]=ex.shift();S.rev[p]=false}else S.rev[p]=true};
 function actor(){
  if(S.ack)return S.ack;
  if(S.forced)return[S.forced.p];
@@ -631,9 +638,10 @@ const needTxt=n=>n==='two'?'2T':'2-3';
 const jiageFrom=p=>S.owner.map((o,i)=>o&&o!==p&&!S.pending.some(e=>e.t===i)?i:-1).filter(i=>i>=0);
 const hypTargets=()=>S.order.slice(0,S.idx).filter(q=>S.acts[q]&&S.acts[q].length>0);
 const slowTargets=p=>[...new Set(S.pending.filter(e=>e.by!==p).map(e=>e.t))];
-function cardUsable(p){
- if(!S.cfg.cards||S.rev[p]||S.phase!=='declare'||S.forced||S.mode||locked(p))return false;
- const k=S.card[p];
+function cardUsable(p){return usableCards(p).length>0}
+function usableCards(p){return held(p).filter(k=>cardUsableK(p,k))}
+function cardUsableK(p,k){
+ if(!S.cfg.cards||S.phase!=='declare'||S.forced||S.mode||locked(p))return false;
  if(k===1)return S.zonesOn;
  if(k===2)return true;
  if(k===3)return whites().length>0;
@@ -705,7 +713,7 @@ function qEvent(p,i,forced){
  S.qevN=(S.qevN||0)+1;S.qev={p,ev,good,text:s};
 }
 function pass(p){save();S.decl[p].pass=true;log(`${NM[p]}はパス`);nextDeclarer()}
-function cont(p){save();S.decl[p].erode=true;log(`${NM[p]}は浸食を継続中`);nextDeclarer()}
+function cont(p){save();S.decl[p].erode=true;S.decl[p].cont=true;log(`${NM[p]}は浸食を継続中`);nextDeclarer()}
 
 function fxText(p,d){
  const parts=[];
@@ -715,7 +723,7 @@ function fxText(p,d){
    if(e.kind==='dice')parts.push(e.boost||e.need.includes(d)?`${tx}反自然浸食が成功！`:`${tx}反自然浸食は失敗…`);
    else if(e.age>=1||e.boost)parts.push(`${tx}自然浸食が完了！`);
    else if(d===4||d===5)parts.push(`${tx}自然浸食が1ターンで完了！`);}
-  if(d===6)parts.push(S.decl[p].erode?'浸食しなかった神のマスを1つずつ消せる！':'何も起こらない');
+  if(d===6)parts.push(S.decl[p].cont&&S.cfg.cards&&S.deck&&S.deck.length?'マスを消すか、神器カードを1枚引くかを選べる！':S.decl[p].erode?'浸食しなかった神のマスを1つずつ消せる！':'何も起こらない');
   if(!parts.length)parts.push('何も起こらない');
  }
  if(S.turn===S.cfg.dis&&S.ri===2){const sum=Object.values(S.dice).reduce((a,b)=>a+b,0);parts.push(`合計${sum}で${sum%2?'ピンク':'橙'}のエリアに天変地異！`)}
@@ -742,27 +750,31 @@ function resolve(re){
   else{e.age++;if(e.age>=2||e.boost||((die===4||die===5)&&e.age===1)){S.owner[e.t]=e.by;hurt[e.v]=e.by;log(`${tx}の自然浸食が完了${e.age===1&&!e.boost?`（${die}で短縮）`:''}`)}else keep.push(e)}
  }
  S.pending=keep;
- if(S.turn===S.cfg.dis){const sum=D.M+D.R+D.T,z=sum%2?1:2,g=ROLES.filter(p=>S.cfg.cards&&S.rev[p]&&S.card[p]===1);let n=0;
+ if(S.turn===S.cfg.dis){const sum=D.M+D.R+D.T,z=sum%2?1:2,g=ROLES.filter(p=>S.cfg.cards&&((S.guard&&S.guard[p])||(S.rev[p]&&S.card[p]===1)));let n=0;
   S.land.forEach((l,i)=>{if(S.zone[i]===z&&!g.includes(S.owner[i])){if(S.owner[i])n++;S.owner[i]=null}});
   S.zonesOn=false;S.pending=S.pending.filter(e=>S.owner[e.t]===e.v);
   S.flash=`天変地異！ 出目の合計${sum}で${z===1?'ピンク':'橙'}のエリアが白に戻った（${n}マス消失${g.length?'・'+g.map(p=>NM[p]).join('・')+'は絶対防御で無事':''}）`;log(S.flash)}
  S.six=null;const jobs=[];
  for(const p of S.order)if(D[p]===6){
   if(!S.decl[p].erode){log(`${NM[p]}の6：浸食していないので何も起こらない`);continue}
-  const q=S.order.filter(x=>!S.decl[x].erode&&cnt(x)>0);
-  if(q.length){jobs.push({by:[p],q});q.forEach(x=>hurt[x]=p);log(`6の目：${NM[p]}が${q.map(x=>NM[x]).join('・')}のマスを1つずつ消す`)}else log(`${NM[p]}の6：対象者がいないので何も起こらない`)}
+  const q=S.order.filter(x=>!S.decl[x].erode&&cnt(x)>0),canDraw=!!(S.decl[p].cont&&S.cfg.cards&&S.deck&&S.deck.length);
+  if(canDraw){jobs.push({by:[p],q,choice:true});log(`6の目：${NM[p]}は自然浸食の2ターン目なので、${q.length?'マスを消すか、':''}神器カードを1枚引くかを選べる`)}
+  else if(q.length){jobs.push({by:[p],q});q.forEach(x=>hurt[x]=p);log(`6の目：${NM[p]}が${q.map(x=>NM[x]).join('・')}のマスを1つずつ消す`)}else log(`${NM[p]}の6：対象者がいないので何も起こらない`)}
  S.jobs=jobs;S.bonus=S.order.filter(p=>D[p]===1&&legalActs(p,'x').size>0);
  if(S.bonus.length){S.phase='bonus';log(`1の目：${S.bonus.map(p=>NM[p]).join('・')}が1マス拡大できる`)}else afterBonus();
  if(!re)for(const p of ROLES)if(isCpu(p)&&has(p,4)){const lost=before[p]-cnt(p)+(S.six&&[S.six,...S.six.rest].some(j=>j.q.includes(p))?1:0);
   if((lost>0||fails[p])&&Math.random()<.75){rerollBy(p,fails[p]?p:(hurt[p]||ROLES[rnd(3)]));return}}
  {const h=ROLES.filter(p=>!isCpu(p));S.ack=h.length?h:false}
 }
-function rerollBy(p,t){if(!S.pre)return;const keepLog=S.log.slice();S=JSON.parse(S.pre);S.pre=null;S.log=keepLog;reveal(p);
+function rerollBy(p,t){if(!S.pre)return;const keepLog=S.log.slice();S=JSON.parse(S.pre);S.pre=null;S.log=keepLog;swapTo(p,4);reveal(p);
  S.dice[t]=d6();log(`${NM[p]}がサイコロマスターで${NM[t]}の出目を振り直させた：${S.dice[t]}`);resolve(true)}
 function afterBonus(){const jobs=S.jobs||[];S.jobs=null;if(jobs.length){S.phase='six';S.six={...jobs[0],rest:jobs.slice(1)}}else endTurn()}
 function bonusPick(p,i){save();S.flash='';if(i>=0){S.owner[i]=p;log(`${NM[p]}が1の目で拡大`);if(S.q[i]){S.q[i]=false;qEvent(p,i,true)}}else log(`${NM[p]}は1の目の拡大をしなかった`);
  S.bonus.shift();S.bonus=S.bonus.filter(q=>legalActs(q,'x').size>0);if(!S.bonus.length){S.phase='six_wait';afterBonus()}}
-function sixNext(){while(S.six){S.six.q=S.six.q.filter(v=>cnt(v)>0);if(S.six.q.length)return;const r=S.six.rest;S.six=r.length?{...r[0],rest:r.slice(1)}:null}endTurn()}
+function sixNext(){while(S.six){S.six.q=S.six.q.filter(v=>cnt(v)>0);if(S.six.choice||S.six.q.length)return;const r=S.six.rest;S.six=r.length?{...r[0],rest:r.slice(1)}:null}endTurn()}
+function sixChoose(draw){save();const p=S.six.by[0];S.six.choice=false;
+ if(draw){const k=S.deck.shift();addCard(p,k);log(`${NM[p]}が神器カードを1枚引いた`);S.flash=`${GN(p)}が神器カードを1枚引いた`;S.six.q=[];if(mine(p)&&!isCpu(p))setTimeout(()=>openPriv(p,'peek'),300)}
+ else log(`${NM[p]}はマスを消す方を選んだ`);sixNext()}
 function sixPick(i){save();const v=S.six.q.shift();S.owner[i]=null;S.pending=S.pending.filter(e=>S.owner[e.t]===e.v);log(`${NM[v]}のマスが1つ消された`);sixNext()}
 function endTurn(){if(S.turn>=S.cfg.turns){S.phase='end';return}S.turn++;S.phase='declare';startTurn()}
 
@@ -772,7 +784,9 @@ function cpuPick(p,acts){let best=null,bs=-1e9;for(const [i,a] of acts){let s=Ma
  if(a.t==='x')s+=2+(S.q[i]?.8:0)+goalBias(p,i)+nb(i).filter(j=>S.land[j]&&!S.owner[j]).length*.3-(S.zone[i]&&S.zonesOn&&S.turn>=S.cfg.dis-3?1.5:0);
  else s+=a.need==='two'?2.6:1.8;if(s>bs){bs=s;best=[i,a]}}return best}
 function cpuCard(p){
- if(!cardUsable(p))return false;const k=S.card[p],r=Math.random();
+ for(const k of usableCards(p)){swapTo(p,k);const u=cpuCardK(p,k);if(u)return u}return false}
+function cpuCardK(p,k){
+ const r=Math.random();
  if(k===1&&S.turn>=S.cfg.dis-1&&S.owner.some((o,i)=>o===p&&S.zone[i])){save();reveal(p);return true}
  if(k===2&&S.turn>=3&&r<.2){save();reveal(p);S.act++;return true}
  if(k===3&&S.turn>=2&&r<.15){const w=whites(),t=w.slice().sort((a,b)=>goalBias(p,b)-goalBias(p,a))[0];save();reveal(p);doAct(p,t,{t:'x',enc:true},true);return 'done'}
@@ -792,6 +806,7 @@ function cpuStep(){
    const b=cpuPick(p,[...legalActs(p)]);if(b)doAct(p,b[0],b[1]);else if(S.xonly){S.xonly=false;nextDeclarer()}else pass(p)}
  }else if(S.phase==='roll')rollOne();
  else if(S.phase==='bonus'){const p=S.bonus[0],b=cpuPick(p,[...legalActs(p,'x')]);bonusPick(p,b?b[0]:-1)}
+ else if(S.phase==='six'&&S.six.choice){const v=S.six.q;sixChoose(!v.length||Math.random()<.45)}
  else if(S.phase==='six'){const v=S.six.q[0],m=S.owner.map((o,i)=>o===v?i:-1).filter(i=>i>=0);sixPick(m[rnd(m.length)])}
  render();
 }
@@ -857,7 +872,7 @@ function openPriv(p,mode){privFor={p,mode};$('privin').innerHTML=`<h2 style="fon
 $('priv').addEventListener('click',e=>{const a=e.target.closest('[data-p]')?.dataset.p;if(!a)return;const {p,mode}=privFor;
  if(a==='show'){const k=S.card[p],g=S.goal[p];$('privin').querySelectorAll('.jc').forEach((c,n)=>{c.style.animationDelay=n*120+'ms';c.classList.add('fo')});
   setTimeout(()=>{$('privin').innerHTML=`<h2 style="font-size:24px">${NM[p]}の手札</h2><div class="hand">`
-  +(S.cfg.cards?cardHTML('jingi',k,S.rev[p]?'（開示済み）':''):'')
+  +(S.cfg.cards?handCards(p,''):'')
   +(S.cfg.goals?cardHTML('goal',g,''):'')
   +`</div><button class="btn main" data-p="hide">伏せる</button>`;
   $('privin').querySelectorAll('.hand .jc').forEach((c,n)=>{c.style.animationDelay=n*120+'ms';c.classList.add('fi')})},matchMedia('(prefers-reduced-motion: reduce)').matches?0:420)}
@@ -883,6 +898,7 @@ function showCut(p,sub){const c=$('cut');c.innerHTML=`<div class="band" style="-
  clearTimeout(cutTimer);cutTimer=setTimeout(()=>{c.innerHTML=''},1400)}
 function seatName(r){if(isCpu(r))return 'CPU';if(!ON)return '人';const id=ON.seats[r];if(!id)return '人';return (ON.pn&&ON.pn[r])||(id===ON.uid?'あなた':'参加者')}
 let qTab='tri';try{qTab=localStorage.getItem('qtab')||'tri'}catch(e){}
+function handCards(p,hid){const used=(S.usedC&&S.usedC[p])||(S.rev[p]?[S.card[p]]:[]);return held(p).map(c=>cardHTML('jingi',c,hid)).join('')+used.map(c=>cardHTML('jingi',c,'（開示済み）')).join('')}
 function renderHand(){
  const mySeat=ON?ROLES.find(r=>ON.seats[r]===ON.uid):null,show=!!(ON&&mySeat&&S&&(S.cfg.cards||S.cfg.goals));
  $('qtabs').hidden=!show;const tab=show?qTab:'tri';
@@ -890,7 +906,7 @@ function renderHand(){
  $('qtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.q===tab)));
  if(tab!=='hand')return;const p=mySeat,k=S.card[p],g=S.goal[p];
  $('qhand').innerHTML=`<h3>${GN(p)}の手札</h3><div class="hand">`
-  +(S.cfg.cards?cardHTML('jingi',k,S.rev[p]?'（開示済み）':'（伏せ）'):'')
+  +(S.cfg.cards?handCards(p,'（伏せ）'):'')
   +(S.cfg.goals?cardHTML('goal',g,S.grev[p]?'（公開済み）':'（伏せ）'):'')+'</div>';
 }
 let lastPop='',popTimer=null;
@@ -908,7 +924,7 @@ function showTurnPop(){
    L('<b>拡大</b>：光る白マスをタップ。すぐ自分のマスになる。'+(S.turn<=3?'<b>序盤3ターンは2マス</b>取る。':''),nx,!nx);
    L('<b>自然浸食</b>：「2T」のマス。2ターンで確実に奪う。',nb,!nb);
    L('<b>反自然浸食</b>：「2-3」のマス。さいころ2・3で奪う。',na,!na);
-   if(cardUsable(a))L(`<b>神器を開示</b>できる：「${CARDS[S.card[a]][0]}」`);
+   if(cardUsable(a))L(`<b>神器を開示</b>できる：${usableCards(a).map(c=>`「${CARDS[c][0]}」`).join('')}`);
    L('<b>パス</b>もできる。');
    const er=S.order.slice(0,S.idx).filter(q=>S.decl[q]&&S.decl[q].erode);
    if(er.length)warn=`先に${er.map(GN).join('・')}が浸食しています。拡大やパスにすると、相手の6の目で自分のマスを1つ消されることがあります。`;
@@ -954,7 +970,7 @@ function render(){
    else if(S.mode==='jiage1')jiageFrom(p).forEach(i=>hl.set(i,{c:'hle',col:CV[p],lab:'地上げ'}));
    else if(!S.mode)legalActs(p).forEach((a,i)=>hl.set(i,a.t==='x'?{c:'hl',col:CV[p]}:{c:'hle',col:CV[p],lab:needTxt(a.need)}));
   }else if(S.phase==='bonus')legalActs(S.bonus[0],'x').forEach((a,i)=>hl.set(i,{c:'hl',col:CV[S.bonus[0]],lab:'1で拡大'}));
-  else if(S.phase==='six')S.owner.forEach((o,i)=>{if(o===S.six.q[0])hl.set(i,{c:'hl6',col:'var(--bad)',lab:'消す'})});
+  else if(S.phase==='six'&&!S.six.choice)S.owner.forEach((o,i)=>{if(o===S.six.q[0])hl.set(i,{c:'hl6',col:'var(--bad)',lab:'消す'})});
  }
  const pend={};S.pending.forEach(e=>pend[e.t]=e);
  $('board').style.setProperty('--cols',S.cols);
@@ -982,7 +998,7 @@ function render(){
  $('chips').innerHTML=S.order.map((r,k)=>{
   const now=act.includes(r)&&S.phase!=='end'&&!S.ack,d=S.decl[r]||{};
   let st=S.phase==='deal'?(k<S.idx?'カード確認済み':now?'カードを引く':'待ち'):S.phase==='found'?(k<S.idx?'配置済み':now?'選択中':'待ち'):S.phase==='declare'?(S.forced&&S.forced.p===r?'催眠中':k<S.idx?(d.erode?'浸食':d.pass?'パス':'拡大'):now?'宣告中':'待ち'):S.phase==='roll'?(k<S.ri?`出目${S.dice[r]}`:now?'さいころ':'待ち'):S.phase==='bonus'?(S.bonus[0]===r?'1で拡大':''):S.phase==='six'?(S.six.by.includes(r)?'消す側':S.six.q.includes(r)?'対象':''):(S.ack&&S.dice[r]?`出目${S.dice[r]}`:'');
-  if(S.cfg.cards&&S.phase!=='deal')st+=S.rev[r]?`・${MARK[S.card[r]]}${CARDS[S.card[r]][0]}`:'・神器伏せ';
+  if(S.cfg.cards&&S.phase!=='deal'){const used=(S.usedC&&S.usedC[r])||(S.rev[r]?[S.card[r]]:[]),hn=held(r).length;st+=used.map(c=>`・${MARK[c]}${CARDS[c][0]}`).join('')+(hn?`・神器伏せ${hn>1?hn+'枚':''}`:'')}
   if(S.cfg.goals&&S.grev[r])st+=`・目標${GOALS[S.goal[r]][0]}`;
   return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm"><span class="rn">${k+1}. ${NM[r]}</span><small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)}</span><div class="st">${st}</div></div>`}).join('');
  let pr='',b='';const fl=S.flash?`<span class="flash">${S.flash}</span>`:'';
@@ -1002,10 +1018,11 @@ function render(){
   else if(S.mode==='slow'){pr='<b>スロウ</b>：取り消したい浸食予約のマス（印のついたマス）をタップ';b='<button class="btn" data-a="cancel">やめる</button>'}
   else if(S.xonly){pr=`<b>${NM[p]}</b>：序盤3ターンは拡大2マス。もう1マス拡大してください（光る白マスをタップ）。`;b=''}
   else{pr=`<b>${NM[p]}</b>の番${S.act>1?`（あと${S.act}回）`:''}：光る隣のマスをタップ。白マス＝即拡大、斜線＝浸食（2-3＝反自然浸食、2T＝自然浸食）。`;
-   b=`<button class="btn" data-a="pass">パス</button>`+(S.cfg.cards||S.cfg.goals?`<button class="btn" data-a="peek">手札を見る</button>`:'')+(cardUsable(p)?`<button class="btn" data-a="use">神器を開示する</button>`:'')}
+   b=`<button class="btn" data-a="pass">パス</button>`+(S.cfg.cards||S.cfg.goals?`<button class="btn" data-a="peek">手札を見る</button>`:'')+usableCards(p).map(c=>`<button class="btn" data-a="use:${c}">神器「${CARDS[c][0]}」を開示</button>`).join('')}
  }else if(S.phase==='roll'){const r=S.order[S.ri];pr=`${S.ri?'':'全員の宣告が終わりました。'}<b>${NM[r]}</b>が自分のさいころを振ります（自分の浸食と6の判定に使う）。`+(S.turn===S.cfg.dis?' このターンは3人の合計で天変地異！':'');
   if(human)b=`<button class="btn main" data-a="roll">${NM[r]}のさいころを振る</button>`}
  else if(S.phase==='bonus'){const q=S.bonus[0];pr=`1の目！ <b>${NM[q]}</b>は隣の白マスを1つ拡大できます。`+(human?'':'（CPUが選択中）');if(human)b='<button class="btn" data-a="nob">拡大しない</button>'}
+ else if(S.phase==='six'&&S.six.choice){const q=S.six.by[0];pr=`6の目！ <b>${GN(q)}</b>は自然浸食の2ターン目。${S.six.q.length?`<b>${S.six.q.map(x=>NM[x]).join('・')}</b>のマスを消すか、`:''}神器カードを1枚引くかを選べます。`+(human?'':'（CPUが選択中）');if(human)b=(S.six.q.length?'<button class="btn" data-a="six:erase">マスを消す</button>':'')+'<button class="btn main" data-a="six:draw">神器カードを1枚引く</button>'}
  else if(S.phase==='six'){pr=`6の目！ <b>${S.six.by.map(x=>NM[x]).join('・')}</b>が<b>${NM[S.six.q[0]]}</b>のマスを1つ選んで消します。`+(human?'':'（CPUが選択中）')}
  if(other&&S.phase!=='end'){const w=actor().map(GN).join('・');pr=`<b>${w}</b>の番です。相手の操作を待っています…`;b=''}
  $('prompt').innerHTML=pr+fl;$('btns').innerHTML=b;
@@ -1069,8 +1086,9 @@ $('btns').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dat
  else if(k==='endx'){save();S.xonly=false;log(`${NM[p]}は2マス目の拡大をしなかった`);nextDeclarer()}
  else if(k==='pass')pass(p);
  else if(k==='cont')cont(p);
+ else if(k==='six')sixChoose(x==='draw');
  else if(k==='cancel')S.mode=null;
- else if(k==='use'){const c=S.card[p];
+ else if(k==='use'){const c=+x||S.card[p];swapTo(p,c);
   if(c===1){save();reveal(p);S.flash='絶対防御：天変地異で自分のマスは消えない'}
   else if(c===2){save();reveal(p);S.act++;S.flash='重機使用：このターン2回宣告できる'}
   else S.mode={3:'enclave',5:'jiage1',6:'hyp',8:'slow'}[c]}
