@@ -179,7 +179,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
  <div id="prompt">準備中…</div>
  <div class="btns" id="btns"></div>
 </div>
-<div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label><label><input type="checkbox" id="showpop" checked> 手番の案内</label></div>
+<div class="tg"><label><input type="checkbox" id="shownum"> エリア番号をすべて表示</label><label><input type="checkbox" id="showquick"> 早見表（3すくみ・さいころ）</label><label><input type="checkbox" id="showpop" checked> 手番の案内</label><label><input type="checkbox" id="showact" checked> 操作ボタンを中央に表示</label></div>
 <div class="quick" id="quick" hidden>
  <div class="qtop"><div class="qtabs" id="qtabs" hidden role="tablist"><button type="button" data-q="tri" role="tab">3すくみ</button><button type="button" data-q="hand" role="tab">自分の手札</button></div><div id="qtri"><h3>浸食の3すくみ</h3><svg class="tri" viewBox="0 0 340 262" role="img" aria-label="自然浸食の向き：山は人類を、人類は川を、川は山を2ターンで確実に奪う。逆向きはさいころ2・3で奪う反自然浸食">
   <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1e2bb"/></marker></defs>
@@ -383,6 +383,13 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 <style>
 .ov{position:fixed;inset:0;background:rgba(4,20,26,.78);display:grid;place-items:center;padding:14px;z-index:5;overflow:auto}
 .ov[hidden]{display:none}
+#actpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:min(400px,calc(100% - 28px));background:var(--panel);border:2px solid var(--sand);border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.55);text-align:center;animation:apIn .25s ease-out}
+#actpop[hidden]{display:none}
+#actpop .ap-t{margin:0 0 12px;line-height:1.6}
+#actpop .btns{justify-content:center}
+#actpop .ap-hide{margin-top:8px;background:none;border:0;color:var(--muted,#9bb);font-size:13px;min-height:36px;cursor:pointer;text-decoration:underline}
+@keyframes apIn{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion: reduce){#actpop{animation:none}}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:18px clamp(14px,4vw,26px);width:min(520px,100%);max-height:calc(100vh - 28px);overflow:auto}
 .card h2{font-size:clamp(28px,7vw,40px);margin-bottom:4px}
 .card p.lead{color:var(--mute);margin:4px 0 12px;font-size:15px}
@@ -499,6 +506,7 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
  </form>
 </div>
 <div class="cut" id="cut" aria-live="polite"></div>
+<div id="actpop" role="dialog" aria-label="操作" hidden><p class="ap-t" id="apt"></p><div class="btns" id="apb"></div><button class="ap-hide" id="aphide">隠して盤を見る</button></div>
 <div class="ov" id="turnpop" hidden>
  <div class="card tp"><h2 id="tptitle"></h2><ul id="tplist"></ul><p class="tpwarn" id="tpwarn" hidden></p>
  <div class="sub"><button class="btn main" id="tpok">OK</button><label class="tpoff"><input type="checkbox" id="tpoff"> 次から表示しない</label></div></div>
@@ -940,6 +948,11 @@ function renderHand(){
 }
 let lastPop='',popTimer=null;
 try{$('showpop').checked=localStorage.getItem('pop')!=='0'}catch(e){}
+let apHidden='';
+try{$('showact').checked=localStorage.getItem('act')!=='0'}catch(e){}
+$('showact').addEventListener('change',()=>{try{localStorage.setItem('act',$('showact').checked?'1':'0')}catch(e){}render()});
+$('aphide').addEventListener('click',()=>{apHidden=$('actpop').dataset.k||'';$('actpop').hidden=true});
+$('apb').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const t=[...$('btns').querySelectorAll('[data-a]')].find(x=>x.dataset.a===a);if(t)t.click()});
 function popKey(){return [S.phase,S.turn,S.idx,S.ri,S.six?S.six.q[0]+S.six.by[0]:'',S.bonus?S.bonus[0]:''].join('|')}
 function showTurnPop(){
  popTimer=null;if(!S||!humanTurn()||S.ack||!$('showpop').checked)return;
@@ -1055,6 +1068,9 @@ function render(){
  else if(S.phase==='six'){pr=`6の目！ <b>${S.six.by.map(x=>NM[x]).join('・')}</b>が<b>${NM[S.six.q[0]]}</b>のマスを1つ選んで消します。`+(human?'':'（CPUが選択中）')}
  if(other&&S.phase!=='end'){const w=actor().map(GN).join('・');pr=`<b>${w}</b>の番です。相手の操作を待っています…`;b=''}
  $('prompt').innerHTML=pr+fl;$('btns').innerHTML=b;
+ {const myAck=S.ack&&S.ack.some(r=>mine(r)),pop=$('showact').checked&&S.phase!=='end'&&b&&(myAck||(human&&(S.phase==='deal'||S.phase==='roll'||(S.phase==='six'&&S.six.choice)||(S.phase==='declare'&&!S.forced&&locked(p)))));
+  const k=pop?[S.gid,S.turn,S.phase,S.ri,S.idx,!!S.ack].join('-'):'';
+  if(!pop||k===apHidden)$('actpop').hidden=true;else{$('apt').innerHTML=pr+fl;$('apb').innerHTML=b;$('actpop').hidden=false;$('actpop').dataset.k=k}}
  $('log').innerHTML=S.log.slice(0,60).map(l=>`<p><span>${l.t?l.t+'T':'創成'}</span>${l.s}</p>`).join('');
  if(S.qevN!==lastQev){if(lastQev!==null&&S.qevN&&S.qev&&S.qevN>lastQev)showQev();lastQev=S.qevN||0}
  $('undo').disabled=!!ON||!hist.length;renderHand();drawDie();
