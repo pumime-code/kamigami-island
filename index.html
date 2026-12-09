@@ -384,6 +384,9 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 <style>
 .ov{position:fixed;inset:0;background:rgba(4,20,26,.78);display:grid;place-items:center;padding:14px;z-index:5;overflow:auto}
 .ov[hidden]{display:none}
+#bgm{position:fixed;right:12px;bottom:12px;z-index:8;min-width:44px;height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--panel);color:var(--sand);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#bgm[aria-pressed=false]{color:var(--mute);opacity:.85}
+
 #actpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:min(400px,calc(100% - 28px));background:var(--panel);border:2px solid var(--sand);border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.55);text-align:center;animation:apIn .25s ease-out}
 #actpop[hidden]{display:none}
 #actpop .ap-t{margin:0 0 12px;line-height:1.6}
@@ -478,6 +481,7 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .back.goal{background:repeating-linear-gradient(-45deg,#1d5a4a 0 10px,#164638 10px 20px)}
 .back{background:repeating-linear-gradient(45deg,#155566 0 10px,#11424f 10px 20px);box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 3px var(--sand);color:var(--sand)}
 </style>
+<button id="bgm" type="button" aria-pressed="true" title="BGMのオン・オフ">♪ BGM</button>
 <div class="ov" id="setup">
  <form class="card" id="sf">
   <h2>未開の島を見つけた</h2>
@@ -1250,7 +1254,58 @@ $('mkroom').addEventListener('click',makeRoom);
 $('joinroom').addEventListener('click',joinRoom);
 function onlineAgain(){$('endov').hidden=true;if(ON.host===UID){const ref=ON.ref;wq=wq.then(()=>ref.update({status:'lobby',state:'',v:0})).catch(()=>{})}lastState='';ON.v=0;$('lobby').hidden=false;renderLobby()}
 initOnline();
+// ---- BGM（ベース＋ドラムのみ・WebAudioで生成） ----
+const BGM=(()=>{
+ let ac=null,master=null,noise=null,on=true,scene='title',want='title',next=0,step=0,iv=null;
+ try{on=localStorage.getItem('bgm')!=='0'}catch(e){}
+ const BPM=80,S16=60/BPM/4;
+ const hz=n=>440*Math.pow(2,(n-69)/12);
+ // 共通の調：D。開始＝静かなマイナー、ゲーム中＝同じ調で刻みが増える、勝利後＝同じテンポでメジャーに明るく
+ const P={
+  title:{prog:[38,41,43,38],          // D F G D（1小節ずつ）
+   kick:'x.......x.......',snr:'................',hat:'....x.......x...',
+   bass:[[0,0,14]],filt:420,vol:.9},
+  game:{prog:[38,38,46,48],           // D D B♭ C
+   kick:'x.....x...x.....',snr:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',
+   bass:[[0,0,3],[6,0,2],[8,12,2],[10,0,3],[14,7,2]],filt:650,vol:1},
+  win:{prog:[38,43,45,38],            // D G A D（メジャー）
+   kick:'x.....x.x.......',snr:'....x.......x..x',hat:'x.xxx.x.x.xxx.x.',
+   bass:[[0,0,3],[4,12,2],[6,7,2],[8,4,2],[10,12,2],[12,7,2],[14,4,2]],filt:900,vol:1}};
+ function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();
+  master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+  const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise=b}
+ function env(g,t,a,v,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dec)}
+ function kick(t,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);env(g,t,.005,.9*v,.4);o.connect(g);g.connect(master);o.start(t);o.stop(t+.45)}
+ function nz(t,v,type,f,dec){const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;env(g,t,.002,v,dec);s.connect(fl);fl.connect(g);g.connect(master);s.start(t);s.stop(t+dec+.02)}
+ function snare(t,v){nz(t,.32*v,'bandpass',1700,.2);const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(190,t);env(g,t,.002,.18*v,.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+.12)}
+ function hat(t,v){nz(t,.07*v,'highpass',7500,.045)}
+ function bass(t,n,len,f,v){const o=ac.createOscillator(),o2=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='triangle';o2.type='sine';o.frequency.value=o2.frequency.value=hz(n);fl.type='lowpass';fl.frequency.value=f;fl.Q.value=2;
+  const d=len*S16;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.42*v,t+.015);g.gain.setValueAtTime(.42*v,t+Math.max(.03,d-.08));g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(master);o.start(t);o2.start(t);o.stop(t+d+.02);o2.stop(t+d+.02)}
+ function tick(){if(!ac)return;while(next<ac.currentTime+.15){
+   const i=step%16,bar=Math.floor(step/16);
+   if(i===0&&want!==scene){scene=want;step=0;continue}  // 場面の切り替えは小節の頭で
+   const p=P[scene],root=p.prog[bar%4],v=p.vol;
+   if(p.kick[i]==='x')kick(next,v);if(p.snr[i]==='x')snare(next,v);if(p.hat[i]==='x')hat(next,v*(i%4?0.7:1));
+   for(const [st,iv2,len] of p.bass)if(st===i)bass(next,root+iv2,len,p.filt,v);
+   if(scene==='win'&&i===0&&bar%4===0)nz(next,.12,'highpass',4000,1.2);   // 勝利後は4小節ごとにシンバル
+   next+=S16;step++}}
+ function start(){init();if(!ac)return;if(ac.state==='suspended')ac.resume();if(!iv){next=ac.currentTime+.1;step=0;scene=want;iv=setInterval(tick,25)}
+  master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(.5,ac.currentTime,.4)}
+ function stop(){if(!ac)return;master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.2);setTimeout(()=>{if(!on&&iv){clearInterval(iv);iv=null}},600)}
+ function set(w){want=w}
+ function toggle(){on=!on;try{localStorage.setItem('bgm',on?'1':'0')}catch(e){}ui();on?start():stop()}
+ function ui(){const b=$('bgm');b.setAttribute('aria-pressed',String(on));b.textContent=on?'♪ BGM':'♪ OFF'}
+ ui();
+ const first=e=>{if(e.target&&e.target.id==='bgm')return;if(on)start();window.removeEventListener('pointerdown',first,true);window.removeEventListener('keydown',first,true)};
+ window.addEventListener('pointerdown',first,true);window.addEventListener('keydown',first,true);
+ $('bgm').addEventListener('click',e=>{e.stopPropagation();if(on&&!iv){start();return}toggle()});
+ return{set,_ac:()=>ac,_m:()=>master,_scene:()=>scene};
+ })();
+setInterval(()=>{BGM.set(!S||!$('setup').hidden?'title':(S.phase==='end'&&!$('endov').hidden)||S.phase==='end'?'win':'game')},400);
 }
+
 </script>
 </body>
 </html>
