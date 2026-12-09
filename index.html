@@ -366,7 +366,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
   <li><b>地上げ</b>：相手のマスを天変地異エリアや孤立した場所へ移すと、あとで消えたり狙いやすくなる。相手のかたまりを切る使い方もある。</li>
   <li><b>催眠術</b>：自分が後の順番のときほど、取り消せる相手が多い。</li>
   <li><b>スロウ</b>：自分のマスへの自然浸食を2ターン目に取り消すと、相手の2ターン分の行動がむだになる。</li>
-  <li><b>飛び地作成</b>：真ん中（19）、ぞろ目のマス、天変地異のあとの空き地など、離れた価値のある場所へ。</li>
+  <li><b>飛び地作成</b>：真ん中（19）、ぞろ目のマス、天変地異のあとの空き地など、離れた価値のある場所へ。飛んだマスは次のターンの終わりまで浸食されないので、相手の陣地のすぐ隣に打ち込んでも守れる。</li>
   <li><b>ギャンブラー</b>：良い効果は2/5。マスが少ない序盤や、地すべり・嵐で失っても痛くないときに使うと気楽。追い風が出れば宣告が1回増える。</li>
   <li><b>造成工事</b>：自分のマスが天変地異のエリアに多くたまったら、直前のターンに使うと一気に安全になる。相手が固めたエリアを外す使い方もある。</li>
  </ul>
@@ -413,6 +413,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 .rcrown{color:var(--sand);font-size:13px;font-weight:800;margin-left:6px;animation:qin .5s ease-out}
 #resst{text-align:center;margin:6px 0 4px;color:var(--mute);min-height:1.4em}
 #resskip{display:block;margin:2px auto 0;background:none;border:0;color:var(--mute);text-decoration:underline;min-height:36px;cursor:pointer}
+.shd{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:900;background:#fff;color:#2b6676;border:1.5px solid #2b6676;border-radius:6px;padding:0 4px;line-height:15px;pointer-events:none;z-index:2}
 #snd{position:fixed;right:12px;bottom:12px;z-index:8;display:flex;gap:8px}
 #bgm,#sebtn{min-width:44px;height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--panel);color:var(--sand);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #bgm[aria-pressed=false],#sebtn[aria-pressed=false]{color:var(--mute);opacity:.85}
@@ -590,7 +591,7 @@ const MARK=['','①','②','③','④','⑤','⑥','','⑦','⑧','⑨'];
 const CARDS=[null,
  ['絶対防御','天変地異で自分のマスが消えない（浸食は受ける）。天変地異の直前に自動で開示される。'],
  ['分身','開示したターンは2回宣告できる。拡大・反自然浸食・自然浸食の組み合わせは自由。'],
- ['飛び地作成','1回だけ、隣接していない白マスに拡大できる（浸食は不可）。'],
+ ['飛び地作成','1回だけ、隣接していない白マスに拡大できる（浸食は不可）。飛んだ先のマスは次のターンの終わりまで浸食されない。'],
  ['サイコロマスター','さいころチェックの結果を見てから、誰か1人の出目を1回だけ振り直させ、元の目と新しい目の好きな方を選べる。'],
  ['地上げ','他プレーヤーのマス1つを、選んだ白マスへ移転させる。浸食の対象になっているマスは不可。'],
  ['催眠術','このターンすでに宣告した人の宣告を1つ取り消させる（やり直しはなし）。'],
@@ -682,13 +683,14 @@ function legalFound(p){
   return p==='M'?!S.outer[i]:p==='T'?S.outer[i]:true});
  return r.length?r:whites();
 }
+const shielded=j=>{const s=S.shield&&S.shield[j];return !!(s&&s.o===S.owner[j]&&S.turn<=s.t)};
 function legalActs(p,only){
  if(!only&&S.xonly&&S.phase==='declare'&&p===cur())only='x';
  const m=new Map(),mine=S.owner.map((o,i)=>o===p?i:-1).filter(i=>i>=0);
  if(!mine.length){if(!only||only==='x')whites().forEach(i=>m.set(i,{t:'x'}));return m}
  for(const i of mine)for(const j of nb(i)){if(!S.land[j]||m.has(j))continue;const o=S.owner[j];
   if(!o){if(!only||only==='x')m.set(j,{t:'x'})}
-  else if(o!==p&&!S.pending.some(e=>e.by===p&&e.t===j)){const need=ER[p][o];if(!only||(only==='b')===(need==='two')&&only!=='x')m.set(j,{t:'e',need})}}
+  else if(o!==p&&!shielded(j)&&!S.pending.some(e=>e.by===p&&e.t===j)){const need=ER[p][o];if(!only||(only==='b')===(need==='two')&&only!=='x')m.set(j,{t:'e',need})}}
  return m;
 }
 const locked=p=>S.pending.some(e=>e.by===p&&e.kind==='two'&&e.age>=1);
@@ -763,7 +765,7 @@ function doAct(p,i,a,saved){
  if(!saved)save();S.flash='';
  const forced=S.forced&&S.forced.p===p;
  S.acts[p].push({t:a.t,i});
- if(a.t==='x'){S.owner[i]=p;log(`${NM[p]}が${a.enc?'飛び地に':''}拡大`);if(S.q[i]){S.q[i]=false;qEvent(p,i,forced)}}
+ if(a.t==='x'){S.owner[i]=p;log(`${NM[p]}が${a.enc?'飛び地に':''}拡大`);if(a.enc){S.shield=S.shield||{};S.shield[i]={t:S.turn+1,o:p};log(`飛び地（エリア${S.num[i]}）は次のターンの終わりまで浸食されない`)}if(S.q[i]){S.q[i]=false;qEvent(p,i,forced)}}
  else{const v=S.owner[i];S.decl[p].erode=true;
   S.pending.push({by:p,t:i,v,kind:a.need==='two'?'two':'dice',need:a.need,age:0,boost:!!S.boost[p]});S.boost[p]=false;
   log(`${NM[p]}が${NM[v]}への浸食を宣告（${a.need==='two'?'自然浸食：2ターン':'反自然浸食：2・3が必要'}）`)}
@@ -1111,7 +1113,7 @@ function render(){
   return `<button class="${cls}" data-i="${i}" ${H?`style="--hc:${H.col};${dly}"`:`tabindex="-1" style="${dly}"`} aria-label="エリア${S.num[i]} ${o?NM[o]:S.q[i]?'？マス':'白マス'}"><span class="f">`
    +(o?`<svg><use href="#i-${o}"/></svg>`:S.q[i]?'<span class="q">？</span>':'')+badge
    +(e?`<em style="background:${CV[e.by]}">${e.kind==='two'?(e.age?'2/2':'1/2'):'2-3'}</em>`:'')
-   +(H&&H.lab?`<b>${H.lab}</b>`:'')+(S.zone[i]&&(S.zonesOn||S.cfg.goals)?'<i class="zd"></i>':'')+'</span>'
+   +(H&&H.lab?`<b>${H.lab}</b>`:'')+(shielded(i)?'<i class="shd" title="飛び地：浸食されない">守</i>':'')+(S.zone[i]&&(S.zonesOn||S.cfg.goals)?'<i class="zd"></i>':'')+'</span>'
    +(an?`<span class="old ${an.from?'od-'+an.from:''}">${an.from?`<svg><use href="#i-${an.from}"/></svg>`:S.q[i]?'':''}</span>`:'')+'</button>'};
  $('board').innerHTML=S.rows.map(r=>`<div class="hrow">${r.map(cellH).join('')}</div>`).join('');
  const dl=S.cfg.dis-S.turn;
