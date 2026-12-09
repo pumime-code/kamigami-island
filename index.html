@@ -601,7 +601,7 @@ const CARDS=[null,
  ['造成工事','天変地異の前なら好きなときに、ピンクと橙のエリアを今とは別の場所に作り直す。']];
 const GOALS={zoro:['ぞろ目','エリア11・22・33を持っていれば1つにつき+1点。'],
  peak:['頂の景色','真ん中のエリア（19）を持っていれば+2点。'],
- coast:['海辺の神','外周（海に面したマス）を5マス以上持っていれば+2点。'],
+ coast:['海辺の神','島のいちばん外側の列のマスを5マス以上持っていれば+2点（歯抜けの周りのマスは含まない）。'],
  land:['大陸','つながった自分のマスのかたまりが全員の中で一番大きければ+2点（同数なら達成）。'],
  isle:['飛び石','自分のマスが3つ以上のかたまりに分かれていれば+2点。'],
  revive:['復興','天変地異のエリアに自分のマスが3つ以上あれば+2点。']};
@@ -857,7 +857,8 @@ function sixPick(i){save();const v=S.six.q.shift();S.owner[i]=null;S.pending=S.p
 function endTurn(){if(S.turn>=S.cfg.turns){S.phase='end';return}S.turn++;S.phase='declare';startTurn()}
 
 // ---- CPU ----
-function goalBias(p,i){const g=S.goal[p];if(!S.cfg.goals)return 0;return g==='peak'&&i===S.peak?1.6:g==='zoro'&&S.zoro.includes(i)?1.4:g==='coast'&&S.outer[i]?.8:g==='revive'&&S.zone[i]?.8:0}
+const coastC=i=>!!(S.land[i]&&S.nbs[i].length<6);   // 島の外周（歯抜けの周りは含まない）
+function goalBias(p,i){const g=S.goal[p];if(!S.cfg.goals)return 0;return g==='peak'&&i===S.peak?1.6:g==='zoro'&&S.zoro.includes(i)?1.4:g==='coast'&&coastC(i)?.8:g==='revive'&&S.zone[i]?.8:0}
 const lvl=p=>(S.cfg.lvp&&S.cfg.lvp[p])||S.cfg.lv||'easy';
 function cpuPick(p,acts){const hard=lvl(p)==='hard',L=[...acts];if(!L.length)return null;
  if(hard){   // つよい：拡大を最優先（広がれる場所・目標・天変地異を考える）→自然浸食→反自然浸食は最後
@@ -985,7 +986,7 @@ function comps(p){const seen=new Set(),sizes=[];S.owner.forEach((o,i)=>{if(o!==p
 function goalPts(p){if(!S.cfg.goals)return 0;const g=S.goal[p],own=i=>S.owner[i]===p;
  if(g==='zoro')return S.zoro.filter(own).length;
  if(g==='peak')return own(S.peak)?2:0;
- if(g==='coast')return S.owner.filter((o,i)=>o===p&&S.outer[i]).length>=5?2:0;
+ if(g==='coast')return S.owner.filter((o,i)=>o===p&&coastC(i)).length>=5?2:0;
  if(g==='land'){const m=x=>Math.max(0,...comps(x));const mine=m(p);return mine>0&&ROLES.every(q=>q===p||m(q)<=mine)?2:0}
  if(g==='isle')return comps(p).length>=3?2:0;
  if(g==='revive')return S.owner.filter((o,i)=>o===p&&S.zone[i]).length>=3?2:0;return 0}
