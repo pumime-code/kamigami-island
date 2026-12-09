@@ -135,6 +135,7 @@ h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:
 .quick{margin-top:12px;background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:center}
 .quick[hidden]{display:none}
 .qtabs{display:flex;gap:4px;margin-bottom:10px;background:#0b313c;border-radius:12px;padding:4px}
+.qtabs[hidden]{display:none}
 .qtabs button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer;color:var(--mute)}
 .qtabs button[aria-selected=true]{background:var(--sand);color:#2b2414}
 #qhand .hand{margin:4px 0}#qhand .jc{width:min(190px,48%)}#qhand .jc h3{color:#2b2414;font-size:22px;margin:0}
@@ -937,7 +938,7 @@ function seatName(r){if(isCpu(r))return 'CPU';if(!ON)return '人';const id=ON.se
 let qTab='tri';try{qTab=localStorage.getItem('qtab')||'tri'}catch(e){}
 function handCards(p,hid){const used=(S.usedC&&S.usedC[p])||(S.rev[p]?[S.card[p]]:[]);return held(p).map(c=>cardHTML('jingi',c,hid)).join('')+used.map(c=>cardHTML('jingi',c,'（開示済み）')).join('')}
 function renderHand(){
- const mySeat=ON?ROLES.find(r=>ON.seats[r]===ON.uid):null,show=!!(ON&&mySeat&&S&&(S.cfg.cards||S.cfg.goals));
+ const hum=S?ROLES.filter(r=>!isCpu(r)):[],mySeat=ON?ROLES.find(r=>ON.seats[r]===ON.uid):(hum.length===1?hum[0]:null),show=!!(mySeat&&S&&(S.cfg.cards||S.cfg.goals)&&(ON||S.phase!=='deal'));
  $('qtabs').hidden=!show;const tab=show?qTab:'tri';
  $('qtri').hidden=tab!=='tri';$('qhand').hidden=tab!=='hand';
  $('qtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.q===tab)));
