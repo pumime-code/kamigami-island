@@ -384,6 +384,12 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 <style>
 .ov{position:fixed;inset:0;background:rgba(4,20,26,.78);display:grid;place-items:center;padding:14px;z-index:5;overflow:auto}
 .ov[hidden]{display:none}
+.disdice{display:flex;justify-content:center;gap:12px;margin:10px 0 6px}
+.disdice div{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:14px}
+.disdice .die{width:62px;height:62px;animation:land .45s cubic-bezier(.2,1.6,.4,1) both}
+.disdice div:nth-child(2) .die{animation-delay:.25s}.disdice div:nth-child(3) .die{animation-delay:.5s}
+#dissum{font-size:22px;font-weight:800;margin:8px 0 4px;opacity:0;animation:qin .4s ease-out .9s forwards}
+#disres{margin:0 0 12px;line-height:1.6;opacity:0;animation:qin .4s ease-out 1.2s forwards}
 #bgm{position:fixed;right:12px;bottom:12px;z-index:8;min-width:44px;height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--panel);color:var(--sand);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #bgm[aria-pressed=false]{color:var(--mute);opacity:.85}
 
@@ -521,6 +527,9 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 </div>
 <div class="ov" id="rollov" hidden>
  <div class="rbox"><p class="rwho" id="rwho"></p><div class="bigdie" id="bigdie"></div><p class="rfx" id="rfx"></p><button class="btn main" id="rok">OK</button></div>
+</div>
+<div class="ov" id="disov" hidden>
+ <div class="rbox"><p class="rwho" style="font-size:24px;color:var(--pink)">天変地異！</p><div class="disdice" id="disdice"></div><p id="dissum"></p><p id="disres"></p><button class="btn main" id="disok">OK</button></div>
 </div>
 <div class="ov" id="priv" hidden>
  <div class="card" style="text-align:center">
@@ -693,7 +702,7 @@ function beginDeclare(){
 function nextDeclarer(){S.idx++;if(S.idx>=3){S.phase='roll';S.ri=0;S.dice={}}else beginDeclare()}
 
 function clickCell(i){
- if(!S||!humanTurn()||S.ack)return;
+ if(!S||!humanTurn()||S.ack||disBusy)return;
  if(S.phase==='found'){const p=cur();if(legalFound(p).includes(i))foundPick(p,i)}
  else if(S.phase==='declare'){
   if(S.forced){const f=S.forced,a=legalActs(f.p,f.type).get(i);if(a)doAct(f.p,i,a)}
@@ -783,7 +792,8 @@ function resolve(re){
  }
  S.pending=keep;
  if(S.turn===S.cfg.dis){if(S.cfg.cards)ROLES.forEach(p=>{if(has(p,1)){swapTo(p,1);reveal(p);log(`${NM[p]}の絶対防御が天変地異の前に自動で開示された`)}});S.deck=(S.deck||[]).filter(c=>c!==1);const sum=D.M+D.R+D.T,z=sum%2?1:2,g=ROLES.filter(p=>S.cfg.cards&&((S.guard&&S.guard[p])||(S.rev[p]&&S.card[p]===1)));let n=0;
-  S.land.forEach((l,i)=>{if(S.zone[i]===z&&!g.includes(S.owner[i])){if(S.owner[i])n++;S.owner[i]=null}});
+  const gone=[];S.land.forEach((l,i)=>{if(S.zone[i]===z&&!g.includes(S.owner[i])){if(S.owner[i]){n++;gone.push([i,S.owner[i]])}S.owner[i]=null}});
+  S.disFx={d:{M:D.M,R:D.R,T:D.T},sum,z,gone,g:g.slice(),k:S.gid+'-'+S.turn+'-'+D.M+D.R+D.T};
   S.zonesOn=false;S.pending=S.pending.filter(e=>S.owner[e.t]===e.v);
   S.flash=`天変地異！ 出目の合計${sum}で${z===1?'ピンク':'橙'}のエリアが白に戻った（${n}マス消失${g.length?'・'+g.map(p=>NM[p]).join('・')+'は絶対防御で無事':''}）`;log(S.flash)}
  S.six=null;const jobs=[];
@@ -830,7 +840,7 @@ function cpuCardK(p,k){
  return false;
 }
 function cpuStep(){
- timer=null;if(!S||!cpuTurn())return;
+ timer=null;if(!S||!cpuTurn())return;if(disBusy){timer=setTimeout(cpuStep,300);return}
  if(S.forced){const f=S.forced,b=cpuPick(f.p,[...legalActs(f.p,f.type)]);if(b)doAct(f.p,b[0],b[1]);else S.forced=null}
  else if(S.phase==='deal')dealNext();
  else if(S.phase==='found'){const p=cur(),L=legalFound(p);foundPick(p,L[rnd(L.length)])}
@@ -988,6 +998,20 @@ $('tpok').addEventListener('click',()=>{$('turnpop').hidden=true;if($('tpoff').c
 $('turnpop').addEventListener('click',e=>{if(e.target.id==='turnpop')$('turnpop').hidden=true});
 $('showpop').addEventListener('change',()=>{try{localStorage.setItem('pop',$('showpop').checked?'1':'0')}catch(e){}});
 let prevOwn=null,anims={},prevGame='';
+let lastDis=null,disHold=null,disBusy=false,disTimer=null;
+function playDis(f){clearTimeout(disTimer);disBusy=true;disHold={};f.gone.forEach(([i,o])=>disHold[i]=o);$('actpop').hidden=true;
+ const wait=()=>{if(!$('rollov').hidden||!$('qpop').hidden||!$('priv').hidden){disTimer=setTimeout(wait,200);return}disTimer=setTimeout(showDis,700)};
+ const showDis=()=>{$('disdice').innerHTML=ROLES.map(p=>`<div><span style="color:${CV[p]}">${NM[p]}</span>${face(f.d[p],CV[p])}</div>`).join('');
+  $('dissum').innerHTML=`合計 ${f.sum}（${f.sum%2?'奇数':'偶数'}）`;
+  $('disres').innerHTML=`<b style="color:${f.z===1?'var(--pink)':'var(--orange)'}">${f.z===1?'ピンク':'橙'}のエリア</b>が白に戻る！<br>${f.gone.length?`消えるマス：${f.gone.length}マス`:'消えるマスはなかった'}${f.g.length?`<br>${f.g.map(p=>NM[p]).join('・')}は絶対防御で無事`:''}`;
+  ['disdice','dissum','disres'].forEach(id=>{const e=$(id);e.style.animation='none';void e.offsetWidth;e.style.animation=''});
+  $('disdice').querySelectorAll('.die').forEach(e=>{e.style.animation='none';void e.offsetWidth;e.style.animation=''});
+  $('disov').hidden=false;disTimer=setTimeout(closeDis,4000)};
+ const order=f.gone.map(x=>x[0]);
+ const step=()=>{if(!order.length){disHold=null;disBusy=false;render();return}delete disHold[order.shift()];render();disTimer=setTimeout(step,order.length?450:900)};
+ const closeDis=()=>{clearTimeout(disTimer);if($('disov').hidden&&!disBusy)return;$('disov').hidden=true;disTimer=setTimeout(step,500)};
+ $('disok').onclick=closeDis;$('disov').onclick=e=>{if(e.target.id==='disov')closeDis()};
+ wait()}
 let lastQev=null,qTimer=null;
 const QART=[
  `<rect width="120" height="80" fill="#8fd3f0"/><circle cx="96" cy="20" r="9" fill="#fff3c4"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M10 30h60q14 0 14-10t-10-8"/><path d="M18 46h76q14 0 14 10t-10 8"/><path d="M8 62h44"/></g><path d="M78 54l14-8-2 16z" fill="#e3b23a"/>`,
@@ -1005,7 +1029,8 @@ function showQev(){const q=S.qev;if(!q)return;
 $('qok').addEventListener('click',()=>{$('qpop').hidden=true});
 $('qpop').addEventListener('click',e=>{if(e.target.id==='qpop')$('qpop').hidden=true});
 function render(){
- if(!S)return;const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
+ if(!S)return;
+ if(!S.disFx)lastDis=S?'':lastDis;else if(S.disFx.k!==lastDis){const first=lastDis===null;lastDis=S.disFx.k;if(!first)playDis(S.disFx)}const human=humanTurn()&&!S.ack,other=!human&&!cpuTurn()&&!S.ack;
  const p=S.forced?S.forced.p:(['deal','found','declare'].includes(S.phase)?cur():null);
  const hl=new Map();
  if(human){
@@ -1024,14 +1049,15 @@ function render(){
  const showAll=$('shownum').checked;
  const now=performance.now(),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const gk=S.zone.join('')+S.land.map(Number).join('');if(gk!==prevGame){prevGame=gk;prevOwn=null;anims={}}
- if(prevOwn&&prevOwn.length===S.owner.length&&!RM)S.owner.forEach((o,i)=>{if(o!==prevOwn[i]&&S.land[i])anims[i]={from:prevOwn[i],to:o,t:now}});
- prevOwn=S.owner.slice();
+ const OW=disHold?S.owner.map((o,i)=>i in disHold?disHold[i]:o):S.owner;
+ if(prevOwn&&prevOwn.length===OW.length&&!RM)OW.forEach((o,i)=>{if(o!==prevOwn[i]&&S.land[i])anims[i]={from:prevOwn[i],to:o,t:now}});
+ prevOwn=OW.slice();
  const cellH=i=>{
   if(!S.land[i])return `<i class="cell hole" aria-hidden="true">${showAll?`<span class="f"><i class="no">${S.num[i]}</i></span>`:''}</i>`;
-  const o=S.owner[i],H=hl.get(i),e=pend[i];
+  const o=OW[i],H=hl.get(i),e=pend[i];
   let an=anims[i];if(an&&now-an.t>=1000){delete anims[i];an=null}
   const dly=an?`--d:-${Math.round(now-an.t)}ms;`:'';
-  const cls='cell'+(an?' chg':'')+(o?' o-'+o:'')+(S.zone[i]?' z'+S.zone[i]+(S.zonesOn?'':' zo'):'')+(H?' '+H.c:'')+(S.mode==='jiage2'&&i===S.jsel?' sel':'');
+  const cls='cell'+(an?' chg':'')+(o?' o-'+o:'')+(S.zone[i]?' z'+S.zone[i]+(S.zonesOn||(disHold&&S.zone[i]===S.disFx.z)?'':' zo'):'')+(H?' '+H.c:'')+(S.mode==='jiage2'&&i===S.jsel?' sel':'');
   const badge=S.cfg.goals&&i===S.peak?`<i class="no pk">${showAll?S.num[i]+' ':''}頂</i>`:(S.cfg.goals&&S.zoro.includes(i))||showAll?`<i class="no">${S.num[i]}</i>`:'';
   return `<button class="${cls}" data-i="${i}" ${H?`style="--hc:${H.col};${dly}"`:`tabindex="-1" style="${dly}"`} aria-label="エリア${S.num[i]} ${o?NM[o]:S.q[i]?'？マス':'白マス'}"><span class="f">`
    +(o?`<svg><use href="#i-${o}"/></svg>`:S.q[i]?'<span class="q">？</span>':'')+badge
@@ -1047,7 +1073,7 @@ function render(){
   let st=S.phase==='deal'?(k<S.idx?'カード確認済み':now?'カードを引く':'待ち'):S.phase==='found'?(k<S.idx?'配置済み':now?'選択中':'待ち'):S.phase==='declare'?(S.forced&&S.forced.p===r?'催眠中':k<S.idx?(d.erode?'浸食':d.pass?'パス':'拡大'):now?'宣告中':'待ち'):S.phase==='roll'?(k<S.ri?`出目${S.dice[r]}`:now?'さいころ':'待ち'):S.phase==='bonus'?(S.bonus[0]===r?'1で拡大':''):S.phase==='six'?(S.six.by.includes(r)?'消す側':S.six.q.includes(r)?'対象':''):(S.ack&&S.dice[r]?`出目${S.dice[r]}`:'');
   if(S.cfg.cards&&S.phase!=='deal'){const used=(S.usedC&&S.usedC[r])||(S.rev[r]?[S.card[r]]:[]),hn=held(r).length;st+=used.map(c=>`・${MARK[c]}${CARDS[c][0]}`).join('')+(hn?`・神器伏せ${hn>1?hn+'枚':''}`:'')}
   if(S.cfg.goals&&S.grev[r])st+=`・目標${GOALS[S.goal[r]][0]}`;
-  return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm"><span class="rn">${k+1}. ${NM[r]}</span><small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)}</span><div class="st">${st}</div></div>`}).join('');
+  return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm"><span class="rn">${k+1}. ${NM[r]}</span><small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)+(disHold?Object.values(disHold).filter(o=>o===r).length:0)}</span><div class="st">${st}</div></div>`}).join('');
  let pr='',b='';const fl=S.flash?`<span class="flash">${S.flash}</span>`:'';
  if(S.ack){const myAck=S.ack.some(r=>mine(r));pr=`さいころの結果：${S.order.map(q=>`${NM[q]} <b>${S.dice[q]}</b>`).join('・')}。`+(myAck?'結果を確認したら次へ。':`他のプレーヤーの確認待ち（${S.ack.map(r=>NM[r]).join('・')}）…`);
   b=(myAck?`<button class="btn main" data-a="ack">次へ</button>`:'')+ROLES.filter(q=>mine(q)&&has(q,4)).map(q=>S.order.map(t=>`<button class="btn" data-a="rr:${q}:${t}">${NM[q]}のサイコロマスター：${NM[t]}の目を振り直す</button>`).join('')).join('')}
@@ -1075,7 +1101,7 @@ function render(){
  $('prompt').innerHTML=pr+fl;$('btns').innerHTML=b;
  {const myAck=S.ack&&S.ack.some(r=>mine(r)),pop=$('showact').checked&&S.phase!=='end'&&b&&(myAck||(human&&(S.phase==='deal'||S.phase==='roll'||(S.phase==='six'&&S.six.choice)||(S.phase==='declare'&&!S.forced&&locked(p)))));
   const k=pop?[S.gid,S.turn,S.phase,S.ri,S.idx,!!S.ack].join('-'):'';
-  if(!pop||k===apHidden)$('actpop').hidden=true;else{$('apt').innerHTML=pr+fl;$('apb').innerHTML=b;$('actpop').hidden=false;$('actpop').dataset.k=k}}
+  if(!pop||k===apHidden||disBusy)$('actpop').hidden=true;else{$('apt').innerHTML=pr+fl;$('apb').innerHTML=b;$('actpop').hidden=false;$('actpop').dataset.k=k}}
  $('log').innerHTML=S.log.slice(0,60).map(l=>`<p><span>${l.t?l.t+'T':'創成'}</span>${l.s}</p>`).join('');
  if(S.qevN!==lastQev){if(lastQev!==null&&S.qevN&&S.qev&&S.qevN>lastQev)showQev();lastQev=S.qevN||0}
  $('undo').disabled=!!ON||!hist.length;renderHand();drawDie();
@@ -1127,7 +1153,7 @@ try{$('showquick').checked=localStorage.getItem('quick')==='1'}catch(e){}
 $('quick').hidden=!$('showquick').checked;
 $('showquick').addEventListener('change',()=>{$('quick').hidden=!$('showquick').checked;try{localStorage.setItem('quick',$('showquick').checked?'1':'0')}catch(e){}});
 $('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)clickCell(+c.dataset.i)});
-$('btns').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a||!S)return;const p=cur(),[k,x,y]=a.split(':');
+$('btns').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a||!S||disBusy)return;const p=cur(),[k,x,y]=a.split(':');
  if(k==='ack'){save();const left=S.ack.filter(r=>!mine(r));S.ack=left.length?left:false;if(!S.ack)S.pre=null}
  else if(k==='rr')rerollBy(x,y);
  else if(k==='deal'){openPriv(p,'deal');return}
