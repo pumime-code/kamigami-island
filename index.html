@@ -489,6 +489,8 @@ legend{font-weight:700;margin-bottom:6px;font-size:15px}
 .rfx{font-size:clamp(17px,4.6vw,21px);font-weight:700;margin:16px 0;min-height:2.6em;color:var(--sand);opacity:0;transition:opacity .3s}
 .rfx.on{opacity:1}
 .hand{perspective:900px}
+.jc.newc{position:relative;box-shadow:0 0 0 3px var(--pink),0 0 18px rgba(255,111,174,.6)}
+.newb{position:absolute;top:-10px;right:-8px;background:var(--pink);color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px;z-index:2}
 .jc.fo{animation:cardout .32s ease-in both}.jc.fi{animation:cardin .55s cubic-bezier(.2,.9,.3,1.15) both}
 @keyframes cardout{to{transform:rotateY(90deg) scale(.95);filter:brightness(1.3)}}
 @keyframes cardin{from{transform:rotateY(-90deg) scale(.95);filter:brightness(1.4)}to{transform:none;filter:none}}
@@ -844,7 +846,7 @@ function bonusPick(p,i){save();S.flash='';if(i>=0){S.owner[i]=p;log(`${NM[p]}が
  S.bonus.shift();S.bonus=S.bonus.filter(q=>legalActs(q,'x').size>0);if(!S.bonus.length){S.phase='six_wait';afterBonus()}}
 function sixNext(){while(S.six){S.six.q=S.six.q.filter(v=>cnt(v)>0);if(S.six.choice||S.six.q.length)return;const r=S.six.rest;S.six=r.length?{...r[0],rest:r.slice(1)}:null}endTurn()}
 function sixChoose(draw){save();const p=S.six.by[0];S.six.choice=false;
- if(draw){const k=S.deck.shift();addCard(p,k);log(`${NM[p]}が神器カードを1枚引いた`);S.flash=`${GN(p)}が神器カードを1枚引いた`;S.six.q=[];if(mine(p)&&!isCpu(p))setTimeout(()=>openPriv(p,'peek'),300)}
+ if(draw){const k=S.deck.shift();addCard(p,k);S.newC=S.newC||{};S.newC[p]=k;log(`${NM[p]}が神器カードを1枚引いた`);S.flash=`${GN(p)}が神器カードを1枚引いた`;S.six.q=[];if(mine(p)&&!isCpu(p))setTimeout(()=>openPriv(p,'peek'),300)}
  else log(`${NM[p]}はマスを消す方を選んだ`);sixNext()}
 function sixPick(i){save();const v=S.six.q.shift();S.owner[i]=null;S.pending=S.pending.filter(e=>S.owner[e.t]===e.v);log(`${NM[v]}のマスが1つ消された`);sixNext()}
 function endTurn(){if(S.turn>=S.cfg.turns){S.phase='end';return}S.turn++;S.phase='declare';startTurn()}
@@ -959,14 +961,18 @@ $('rbJingi').innerHTML=[1,2,3,4,5,6,8,9,10].map(k=>cardHTML('jingi',k,'')).join(
 $('rbGoal').innerHTML=Object.keys(GOALS).map(g=>cardHTML('goal',g,'')).join('');
 // ---- 手札（他の人に見せない画面） ----
 let privFor=null;
-function openPriv(p,mode){privFor={p,mode};$('privin').innerHTML=`<h2 style="font-size:28px">${GN(p)}だけが見てください</h2><p class="lead">他の人は画面から目をそらしてください。</p><div class="hand">${S.cfg.cards?'<div class="jc back"><h3>神器</h3></div>':''}${S.cfg.goals?'<div class="jc back goal"><h3>目標</h3></div>':''}</div><button class="btn main" data-p="show">${mode==='deal'?'カードを引いて見る':'手札を見る'}</button>`;$('priv').hidden=false}
+function openPriv(p,mode){privFor={p,mode};$('privin').innerHTML=`<h2 style="font-size:28px">${GN(p)}だけが見てください</h2><p class="lead">他の人は画面から目をそらしてください。</p><div class="hand">${S.cfg.cards?(mode==='deal'?['x']:held(p)).map(()=>'<div class="jc back"><h3>神器</h3></div>').join(''):''}${S.cfg.goals?'<div class="jc back goal"><h3>目標</h3></div>':''}</div><button class="btn main" data-p="show">${mode==='deal'?'カードを引いて見る':'手札を見る'}</button>`;$('priv').hidden=false}
 $('priv').addEventListener('click',e=>{const a=e.target.closest('[data-p]')?.dataset.p;if(!a)return;const {p,mode}=privFor;
  if(a==='show'){const k=S.card[p],g=S.goal[p];held(p).concat(S.cfg.goals?[0]:[]).forEach((_,n)=>SEp('flip',.42+n*.12));$('privin').querySelectorAll('.jc').forEach((c,n)=>{c.style.animationDelay=n*120+'ms';c.classList.add('fo')});
   setTimeout(()=>{$('privin').innerHTML=`<h2 style="font-size:24px">${NM[p]}の手札</h2><div class="hand">`
-  +(S.cfg.cards?handCards(p,''):'')
+  +(S.cfg.cards?held(p).map(c=>cardHTML('jingi',c,'')).join(''):'')
   +(S.cfg.goals?cardHTML('goal',g,''):'')
-  +`</div><button class="btn main" data-p="hide">伏せる</button>`;
-  $('privin').querySelectorAll('.hand .jc').forEach((c,n)=>{c.style.animationDelay=n*120+'ms';c.classList.add('fi')})},matchMedia('(prefers-reduced-motion: reduce)').matches?0:420)}
+  +`</div>`+(()=>{const u=(S.usedC&&S.usedC[p])||[];return S.cfg.cards&&u.length?`<p class="lead" style="margin:0 0 10px">開示済み：${u.map(c=>MARK[c]+CARDS[c][0]).join('・')}</p>`:''})()
+  +`<button class="btn main" data-p="hide">伏せる</button>`;
+  const nw=S.newC&&S.newC[p];
+  $('privin').querySelectorAll('.hand .jc').forEach((c,n)=>{c.style.animationDelay=n*120+'ms';c.classList.add('fi');
+   if(nw&&n===held(p).lastIndexOf(nw)){c.classList.add('newc');c.insertAdjacentHTML('afterbegin','<span class="newb">NEW</span>')}});
+  if(nw){S.newC[p]=0}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:420)}
  else{$('priv').hidden=true;if(mode==='deal'){save();dealNext();render()}}});
 
 // ---- 描画 ----
