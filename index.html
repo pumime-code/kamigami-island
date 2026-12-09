@@ -386,6 +386,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 <style>
 .ov{position:fixed;inset:0;background:rgba(4,20,26,.78);display:grid;place-items:center;padding:14px;z-index:5;overflow:auto}
 .ov[hidden]{display:none}
+#actpop.wait{display:none}
 .disdice{display:flex;justify-content:center;gap:12px;margin:10px 0 6px}
 .disdice div{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:14px}
 .disdice .die{width:62px;height:62px;animation:land .45s cubic-bezier(.2,1.6,.4,1) both}
@@ -887,7 +888,7 @@ function cpuCardK(p,k){
  return false;
 }
 function cpuStep(){
- timer=null;if(!S||!cpuTurn())return;if(disBusy){timer=setTimeout(cpuStep,300);return}
+ timer=null;if(!S||!cpuTurn())return;if(disBusy||!$('qpop').hidden||!$('disov').hidden){timer=setTimeout(cpuStep,300);return}
  if(S.forced){const f=S.forced,b=cpuPick(f.p,[...legalActs(f.p,f.type)]);if(b)doAct(f.p,b[0],b[1]);else S.forced=null}
  else if(S.phase==='deal')dealNext();
  else if(S.phase==='found'){const p=cur(),L=legalFound(p);foundPick(p,L[rnd(L.length)])}
@@ -992,9 +993,11 @@ function goalPts(p){if(!S.cfg.goals)return 0;const g=S.goal[p],own=i=>S.owner[i]
  if(g==='revive')return S.owner.filter((o,i)=>o===p&&S.zone[i]).length>=3?2:0;return 0}
 const score=p=>[cnt(p),goalPts(p)];
 
-let lastCut='',cutTimer=null;
-function showCut(p,sub){SEp('cut');const c=$('cut');c.innerHTML=`<div class="band" style="--cc:${CV[p]}"><svg><use href="#i-${p}"/></svg><div><b>${GN(p)}の番</b><small>${sub}</small></div></div>`;
- clearTimeout(cutTimer);cutTimer=setTimeout(()=>{c.innerHTML=''},1400)}
+let lastCut='',cutTimer=null,cutUntil=0;
+const cutLeft=()=>Math.max(0,cutUntil-performance.now());
+const ovOpen=(...ex)=>[...document.querySelectorAll('.ov')].some(o=>!o.hidden&&!ex.includes(o.id));
+function showCut(p,sub){if(ovOpen()){cutUntil=performance.now()+6e4;clearTimeout(cutTimer);cutTimer=setTimeout(()=>showCut(p,sub),250);return}SEp('cut');const c=$('cut');c.innerHTML=`<div class="band" style="--cc:${CV[p]}"><svg><use href="#i-${p}"/></svg><div><b>${GN(p)}の番</b><small>${sub}</small></div></div>`;
+ cutUntil=performance.now()+1450;clearTimeout(cutTimer);cutTimer=setTimeout(()=>{c.innerHTML=''},1400)}
 function seatName(r){if(isCpu(r))return 'CPU';if(!ON)return '人';const id=ON.seats[r];if(!id)return '人';return (ON.pn&&ON.pn[r])||(id===ON.uid?'あなた':'参加者')}
 let qTab='tri';try{qTab=localStorage.getItem('qtab')||'tri'}catch(e){}
 function handCards(p,hid){const used=(S.usedC&&S.usedC[p])||(S.rev[p]?[S.card[p]]:[]);return held(p).map(c=>cardHTML('jingi',c,hid)).join('')+used.map(c=>cardHTML('jingi',c,'（開示済み）')).join('')}
@@ -1013,12 +1016,15 @@ try{$('showpop').checked=localStorage.getItem('pop')!=='0'}catch(e){}
 let apHidden='';
 try{$('showact').checked=localStorage.getItem('act')!=='0'}catch(e){}
 $('showact').addEventListener('change',()=>{try{localStorage.setItem('act',$('showact').checked?'1':'0')}catch(e){}render()});
+function apGate(){$('actpop').classList.toggle('wait',cutLeft()>0||ovOpen())}
+setInterval(apGate,100);new MutationObserver(apGate).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 $('aphide').addEventListener('click',()=>{apHidden=$('actpop').dataset.k||'';$('actpop').hidden=true});
 $('apb').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const t=[...$('btns').querySelectorAll('[data-a]')].find(x=>x.dataset.a===a);if(t)t.click()});
 function popKey(){return [S.phase,S.turn,S.idx,S.ri,S.six?S.six.q[0]+S.six.by[0]:'',S.bonus?S.bonus[0]:''].join('|')}
 function showTurnPop(){
  popTimer=null;if(!S||!humanTurn()||S.ack||!$('showpop').checked)return;
- if(!$('rollov').hidden||!$('priv').hidden||!$('endov').hidden){popTimer=setTimeout(showTurnPop,800);return}
+ if(cutLeft()>0){popTimer=setTimeout(showTurnPop,cutLeft()+150);return}
+ if(ovOpen('turnpop')){popTimer=setTimeout(showTurnPop,400);return}
  const a=actor().find(r=>mine(r)),li=[],L=(t,n,off)=>li.push(`<li class="${off?'off':''}">${n!==undefined?`<span class="n">${n}マス</span>`:''}${t}</li>`);let warn='';
  $('tptitle').innerHTML=`<span style="color:${CV[a]}">${GN(a)}</span>の番`;
  if(S.phase==='found')L('最初の拠点にするマスを1つ選んでください。光っているマスに置けます。');
@@ -1048,7 +1054,7 @@ let prevOwn=null,anims={},prevGame='';
 let seK=null,seRv=0,seEr=0;const SEp=(n,d,k)=>{try{BGM.se(n,d,k)}catch(e){}};
 let lastDis=null,disHold=null,disBusy=false,disTimer=null;
 function playDis(f){clearTimeout(disTimer);disBusy=true;disHold={};f.gone.forEach(([i,o])=>disHold[i]=o);$('actpop').hidden=true;
- const wait=()=>{if(!$('rollov').hidden||!$('qpop').hidden||!$('priv').hidden){disTimer=setTimeout(wait,200);return}disTimer=setTimeout(showDis,700)};
+ const wait=()=>{if(cutLeft()>0||ovOpen('disov')){disTimer=setTimeout(wait,200);return}disTimer=setTimeout(showDis,700)};
  const showDis=()=>{$('disdice').innerHTML=ROLES.map(p=>`<div><span style="color:${CV[p]}">${NM[p]}</span>${face(f.d[p],CV[p])}</div>`).join('');
   $('dissum').innerHTML=`合計 ${f.sum}（${f.sum%2?'奇数':'偶数'}）`;
   $('disres').innerHTML=`<b style="color:${f.z===1?'var(--pink)':'var(--orange)'}">${f.z===1?'ピンク':'橙'}のエリア</b>が白に戻る！<br>${f.gone.length?`消えるマス：${f.gone.length}マス`:'消えるマスはなかった'}${f.g.length?`<br>${f.g.map(p=>NM[p]).join('・')}は絶対防御で無事`:''}`;
@@ -1069,7 +1075,7 @@ const QART=[
  `<rect width="120" height="80" fill="#24323a"/><path d="M28 40a14 14 0 0 1 14-14 18 18 0 0 1 34 4 12 12 0 0 1 2 24H34a10 10 0 0 1-6-14z" fill="#8a98a0"/><path d="M62 52 54 64h8l-6 12 16-16h-8l6-8z" fill="#f2c94c"/><g stroke="#7fb2d6" stroke-width="2.5" stroke-linecap="round"><path d="M36 60l-4 8M46 60l-4 8M84 60l-4 8"/></g>`];
 const QNAME=['追い風','加速','地すべり','足止め','嵐'];
 let qQueue=[];
-function nextQev(){const q=qQueue.shift();if(q)showQev(q)}
+function nextQev(){if(!qQueue.length)return;if(cutLeft()>0||ovOpen('qpop')||!$('qpop').hidden){setTimeout(nextQev,cutLeft()>0?cutLeft()+150:400);return}showQev(qQueue.shift())}
 function showQev(q){q=q||S.qev;if(!q)return;SEp(q.good===true?'good':'bad',.15);
  $('qwho').innerHTML=`<span style="color:${CV[q.p]}">${GN(q.p)}</span>${q.by?`は<span style="color:${CV[q.by]}">${GN(q.by)}</span>のギャンブラーの効果を受けた`:q.gb?'がギャンブラーを使った':'が？マスを踏んだ'}`;
  $('qpic').innerHTML=`<svg viewBox="0 0 120 80" aria-hidden="true">${QART[q.ev]}</svg>`;
@@ -1158,14 +1164,14 @@ function render(){
   const k=pop?[S.gid,S.turn,S.phase,S.ri,S.idx,!!S.ack].join('-'):'';
   if(!pop||k===apHidden||disBusy)$('actpop').hidden=true;else{$('apt').innerHTML=pr+fl;$('apb').innerHTML=b;$('actpop').hidden=false;$('actpop').dataset.k=k}}
  $('log').innerHTML=S.log.slice(0,60).map(l=>`<p><span>${l.t?l.t+'T':'創成'}</span>${l.s}</p>`).join('');
- if(S.qevN!==lastQev){if(lastQev!==null&&S.qevN&&S.qev&&S.qevN>lastQev){const nw=(S.qlog||[S.qev]).filter(e=>!e.n||e.n>lastQev);const busy=!$('qpop').hidden;qQueue.push(...nw);if(!busy)nextQev()}lastQev=S.qevN||0}
+ if(S.qevN!==lastQev){if(lastQev!==null&&S.qevN&&S.qev&&S.qevN>lastQev){const nw=(S.qlog||[S.qev]).filter(e=>!e.n||e.n>lastQev);const busy=!$('qpop').hidden;qQueue.push(...nw);if(!busy)setTimeout(nextQev,0)}lastQev=S.qevN||0}
  $('undo').disabled=!!ON||!hist.length;renderHand();drawDie();
  document.querySelectorAll('#dt tr').forEach(r=>r.classList.toggle('on',S.turn>0&&Object.values(S.dice||{}).includes(+r.dataset.n)));
  $('qdis').innerHTML=S.zonesOn?`天変地異（${S.cfg.dis}ターン目、3人の出目の合計）：奇数→<b style="color:var(--pink)">ピンク</b>、偶数→<b style="color:var(--orange)">橙</b>のエリアが白に戻る。反自然浸食＝2・3で成功／自然浸食＝2ターンで確実。`:'天変地異は終わりました。反自然浸食＝2・3で成功／自然浸食＝2ターンで確実。';
  if(S.phase==='end'&&!S.ack){if(resDone===S.gid)showEnd();else if(!resBusy)playResult()}
  let cutNow=false;
  if(S.phase==='declare'&&!S.forced&&!S.ack){const k=`${S.turn}-${S.idx}`;if(k!==lastCut){lastCut=k;cutNow=true;const q=cur();showCut(q,`ターン${S.turn}・${S.idx+1}番目の宣告${isCpu(q)?'（CPU）':''}`)}}
- if(humanTurn()&&!S.ack&&S.phase!=='end'&&S.phase!=='deal'&&$('showpop').checked){const k=popKey();if(k!==lastPop){lastPop=k;clearTimeout(popTimer);popTimer=setTimeout(showTurnPop,cutNow?1300:250)}}
+ if(humanTurn()&&!S.ack&&S.phase!=='end'&&S.phase!=='deal'&&$('showpop').checked){const k=popKey();if(k!==lastPop){lastPop=k;clearTimeout(popTimer);popTimer=setTimeout(showTurnPop,250)}}
  if(!humanTurn()&&!$('turnpop').hidden)$('turnpop').hidden=true;
  if(cpuTurn()&&S.phase!=='end'&&!S.ack&&!timer&&!timer)timer=setTimeout(cpuStep,ON&&ON.host!==ON.uid?6000:cutNow?1100:S.phase==='roll'?700:520);
  if(ON)push();
