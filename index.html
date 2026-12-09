@@ -1022,7 +1022,7 @@ const QART=[
  `<rect width="120" height="80" fill="#3a5560"/><polygon points="60,12 82,24 82,48 60,60 38,48 38,24" fill="#c0392b" stroke="#fff" stroke-width="3"/><text x="60" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">止</text><path d="M20 70h80" stroke="#f1e2bb" stroke-width="3" stroke-dasharray="6 5"/>`,
  `<rect width="120" height="80" fill="#24323a"/><path d="M28 40a14 14 0 0 1 14-14 18 18 0 0 1 34 4 12 12 0 0 1 2 24H34a10 10 0 0 1-6-14z" fill="#8a98a0"/><path d="M62 52 54 64h8l-6 12 16-16h-8l6-8z" fill="#f2c94c"/><g stroke="#7fb2d6" stroke-width="2.5" stroke-linecap="round"><path d="M36 60l-4 8M46 60l-4 8M84 60l-4 8"/></g>`];
 const QNAME=['追い風','加速','地すべり','足止め','嵐'];
-function showQev(){const q=S.qev;if(!q)return;
+function showQev(){const q=S.qev;if(!q)return;SEp(q.good===true?'good':'bad',.15);
  $('qwho').innerHTML=`<span style="color:${CV[q.p]}">${GN(q.p)}</span>${q.gb?'がギャンブラーを使った':'が？マスを踏んだ'}`;
  $('qpic').innerHTML=`<svg viewBox="0 0 120 80" aria-hidden="true">${QART[q.ev]}</svg>`;
  const b=$('qbad');b.className='qbad '+(q.good===true?'g':q.good===false?'b':'n');b.textContent=(q.good===true?'良いこと：':q.good===false?'悪いこと：':'')+QNAME[q.ev];
@@ -1341,6 +1341,8 @@ const BGM=(()=>{
   flip:t=>{snz(t,.5,'bandpass',1800,5200,.13);tone(t+.1,'triangle',1400,900,.08,.05)},        // シュッ…パタ
   tap:t=>{tone(t,'sine',700,520,.35,.09);tone(t,'triangle',1400,0,.07,.04)},                   // コッ
   select:t=>{tone(t,'triangle',880,0,.22,.07);tone(t+.07,'triangle',1320,0,.2,.1)},            // ピコッ
+  good:t=>{[784,988,1175,1568].forEach((f,n)=>tone(t+n*.08,'triangle',f,0,.2,.22));tone(t+.32,'sine',2349,0,.06,.4)},   // キラリン（上がる）
+  bad:t=>{[392,330,262].forEach((f,n)=>tone(t+n*.13,'triangle',f,f*.97,.24,.2));tone(t+.39,'sine',196,110,.22,.45)},          // デデーン（下がる）
   erode:t=>{snz(t,.55,'lowpass',900,180,.55);tone(t,'sine',150,55,.5,.45);tone(t+.08,'square',90,60,.06,.3)}};  // ゴゴッ
  function se(name,delay){if(!seOn||!seInit())return;SE[name](ac.currentTime+.01+(delay||0))}
  function seUi(){const b=$('sebtn');b.setAttribute('aria-pressed',String(seOn));b.textContent=seOn?'SE':'SE OFF'}
