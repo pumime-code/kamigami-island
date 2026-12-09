@@ -364,6 +364,8 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
   <li><b>催眠術</b>：自分が後の順番のときほど、取り消せる相手が多い。</li>
   <li><b>スロウ</b>：自分のマスへの自然浸食を2ターン目に取り消すと、相手の2ターン分の行動がむだになる。</li>
   <li><b>飛び地作成</b>：真ん中（19）、ぞろ目のマス、天変地異のあとの空き地など、離れた価値のある場所へ。</li>
+  <li><b>ギャンブラー</b>：良い効果は2/5。マスが少ない序盤や、地すべり・嵐で失っても痛くないときに使うと気楽。追い風が出れば宣告が1回増える。</li>
+  <li><b>造成工事</b>：自分のマスが天変地異のエリアに多くたまったら、直前のターンに使うと一気に安全になる。相手が固めたエリアを外す使い方もある。</li>
  </ul>
 
  <h3>目標カードの読み合い</h3>
@@ -532,7 +534,7 @@ const GN=p=>p==='T'?'人類':NM[p]+'の神';
 const NM={M:'山',R:'川',T:'人類'}, CV={M:'var(--m)',R:'var(--r)',T:'var(--t)'}, ROLES=['M','R','T'];
 const rotR=(a,k)=>{k=((k%3)+3)%3;return a.slice(3-k).concat(a.slice(0,3-k))};
 const ER={M:{R:[2,3],T:'two'},R:{T:[2,3],M:'two'},T:{M:[2,3],R:'two'}};
-const MARK=['','①','②','③','④','⑤','⑥','','⑦'];
+const MARK=['','①','②','③','④','⑤','⑥','','⑦','⑧','⑨'];
 const CARDS=[null,
  ['絶対防御','天変地異で自分のマスが消えない（浸食は受ける）。天変地異の直前に自動で開示される。'],
  ['重機使用','開示したターンは2回宣告できる。拡大・反自然浸食・自然浸食の組み合わせは自由。'],
@@ -541,7 +543,9 @@ const CARDS=[null,
  ['地上げ','他プレーヤーのマス1つを、選んだ白マスへ移転させる。浸食の対象になっているマスは不可。'],
  ['催眠術','このターンすでに宣告した人の宣告を1つ取り消させる（やり直しはなし）。'],
  null,
- ['スロウ','好きなときに、他の陣営の浸食予約を1つ取り消す。']];
+ ['スロウ','好きなときに、他の陣営の浸食予約を1つ取り消す。'],
+ ['ギャンブラー','自分が？マスを踏んで効果が開示されると使えるようになる。使うと？マスの効果のどれか1つがすぐに起きる（運まかせ）。'],
+ ['造成工事','天変地異の前なら好きなときに、ピンクと橙のエリアを今とは別の場所に作り直す。']];
 const GOALS={zoro:['ぞろ目','エリア11・22・33を持っていれば1つにつき+1点。残り4ターンで必ず開示。'],
  peak:['頂の景色','真ん中のエリア（19）を持っていれば+2点。'],
  coast:['海辺の神','外周（海に面したマス）を5マス以上持っていれば+2点。'],
@@ -582,6 +586,7 @@ function newGame(cfg){
  while(qq.length){const u=qq.shift();for(const v of nb(u))if(land[v]&&dist[v]<0){dist[v]=dist[u]+1;qq.push(v)}}
  const b=L.reduce((m,i)=>dist[i]>dist[m]?i:m,a),tg=Math.round(L.length*.18);
  for(const [seed,z] of [[a,1],[b,2]]){let fr=[seed],n=0;while(n<tg&&fr.length){const i=fr.splice(rnd(fr.length),1)[0];if(S.zone[i])continue;S.zone[i]=z;n++;for(const j of nb(i))if(land[j]&&!S.zone[j])fr.push(j)}}
+ S.ztg=tg;
  if(cfg.qm){const k=Math.max(2,Math.round(L.length*.07));let t=0;while(t<k){const i=L[rnd(L.length)];if(!S.q[i]&&i!==S.peak&&!S.zoro.includes(i)){S.q[i]=true;t++}}}
  let rolls;do rolls={M:d6(),R:d6(),T:d6()};while(new Set(Object.values(rolls)).size<3);
  S.order=ROLES.slice().sort((x,y)=>rolls[x]-rolls[y]);
@@ -589,8 +594,8 @@ function newGame(cfg){
  const fin=S.order.slice();S.base=rotR(fin,-(cfg.turns-1));
  log(`最初のさいころ：山${rolls.M}・川${rolls.R}・人類${rolls.T}`);
  log(`拠点は${S.order.map(p=>NM[p]).join('→')}の順に選ぶ。拡大期1ターン目は${S.base.map(p=>NM[p]).join('→')}、最終ターンは${fin.map(p=>NM[p]).join('→')}（${NM[fin[2]]}が最後）`);
- if(cfg.cards){const deck=[1,2,3,4,5,6,8].sort(()=>Math.random()-.5);ROLES.forEach((p,k)=>S.card[p]=deck[k]);S.deck=deck.slice(3)}
- S.extra={M:[],R:[],T:[]};S.usedC={M:[],R:[],T:[]};S.guard={};
+ if(cfg.cards){const deck=[1,2,3,4,5,6,8,9,10].sort(()=>Math.random()-.5);ROLES.forEach((p,k)=>S.card[p]=deck[k]);S.deck=deck.slice(3)}
+ S.qok={};S.extra={M:[],R:[],T:[]};S.usedC={M:[],R:[],T:[]};S.guard={};
  if(cfg.goals){const gd=Object.keys(GOALS).sort(()=>Math.random()-.5);ROLES.forEach((p,k)=>S.goal[p]=gd[k])}
  if(cfg.cards||cfg.goals)log(`${[cfg.cards?'神器カード':'',cfg.goals?'目標カード':''].filter(Boolean).join('と')}を1枚ずつ引いて伏せる`);
  else S.phase='found';
@@ -638,6 +643,16 @@ const needTxt=n=>n==='two'?'2T':'2-3';
 const jiageFrom=p=>S.owner.map((o,i)=>o&&o!==p&&!S.pending.some(e=>e.t===i)?i:-1).filter(i=>i>=0);
 const hypTargets=()=>S.order.slice(0,S.idx).filter(q=>S.acts[q]&&S.acts[q].length>0);
 const slowTargets=p=>[...new Set(S.pending.filter(e=>e.by!==p).map(e=>e.t))];
+function rezone(p){save();reveal(p);const old=S.zone.slice();let best=null;const tg=S.ztg||Math.round(S.land.filter(Boolean).length*.18);
+ for(let t=0;t<60;t++){const z=new Array(S.N).fill(0),free=S.land.map((l,i)=>l&&!old[i]?i:-1).filter(i=>i>=0);
+  if(free.length<2)break;let ok=true;
+  for(const c of [1,2]){const c0=free.filter(i=>!z[i]);if(!c0.length){ok=false;break}let fr=[c0[rnd(c0.length)]],n=0;
+   while(n<tg&&fr.length){const i=fr.splice(rnd(fr.length),1)[0];if(z[i])continue;z[i]=c;n++;for(const j of nb(i))if(S.land[j]&&!old[j]&&!z[j])fr.push(j)}
+   if(n<Math.min(tg,3))ok=false}
+  const sc=z.filter(Boolean).length+(ok?100:0);if(!best||sc>best.sc)best={z,sc};if(sc>=100+2*tg)break}
+ if(best)S.zone=best.z;
+ S.mode=null;S.flash=`造成工事：${NM[p]}が天変地異のエリアを別の場所に作り直した`;log(S.flash)}
+function gamble(p){save();reveal(p);S.qok[p]=false;qEvent(p,-1,false,true)}
 function cardUsable(p){return usableCards(p).length>0}
 function usableCards(p){return held(p).filter(k=>cardUsableK(p,k))}
 function cardUsableK(p,k){
@@ -648,6 +663,8 @@ function cardUsableK(p,k){
  if(k===5)return whites().length>0&&jiageFrom(p).length>0;
  if(k===6)return hypTargets().length>0;
  if(k===8)return slowTargets(p).length>0;
+ if(k===9)return !!(S.qok&&S.qok[p]);
+ if(k===10)return S.zonesOn;
  return false;
 }
 
@@ -702,15 +719,17 @@ function doAct(p,i,a,saved){
  if(a.t==='x'&&S.turn<=3&&!S.xonly&&S.act===1&&S.acts[p].length===1&&S.owner[i]===p){S.xonly=true;S.act++;log(`序盤：${NM[p]}はもう1マス拡大する`)}
  S.act--;if(S.act<=0)nextDeclarer();else if(S.xonly&&!legalActs(p,'x').size){S.xonly=false;nextDeclarer()}
 }
-function qEvent(p,i,forced){
- const ev=rnd(5);let s,good=ev<2,res;
+function qEvent(p,i,forced,gb){
+ const ev=rnd(5);if(!gb&&S.cfg.cards){S.qok=S.qok||{};S.qok[p]=true}let s,good=ev<2,res;
  if(ev===0){if(forced){s='追い風…しかし何も起こらない';good=null}else{S.act++;s='追い風！ もう1回行動できる'}}
  else if(ev===1){S.boost[p]=true;s='加速！ 次の浸食は次のさいころチェックで必ず成功'}
  else if(ev===2){const m=S.owner.map((o,k)=>o===p&&k!==i?k:-1).filter(k=>k>=0);if(m.length){S.owner[m[rnd(m.length)]]=null;s='地すべり… 自分のマスが1つ白に戻った'}else {s='地すべり…しかし何も起こらない';good=null}}
  else if(ev===3){S.skip[p]=true;s='足止め… 次のターンは行動できない'}
- else{S.owner[i]=null;s='嵐… このマスは白に戻った'}
- S.flash=`？マス（${NM[p]}）：${s}`;log(S.flash);
- S.qevN=(S.qevN||0)+1;S.qev={p,ev,good,text:s};
+ else if(i>=0){S.owner[i]=null;s='嵐… このマスは白に戻った'}
+ else{const m=S.owner.map((o,k)=>o===p?k:-1).filter(k=>k>=0);if(m.length){S.owner[m[rnd(m.length)]]=null;s='嵐… 自分のマスが1つ白に戻った'}else{s='嵐…しかし何も起こらない';good=null}}
+ S.flash=`${gb?'ギャンブラー':'？マス'}（${NM[p]}）：${s}`;log(S.flash);
+ if(ev===2||ev===4)S.pending=S.pending.filter(e=>S.owner[e.t]===e.v);
+ S.qevN=(S.qevN||0)+1;S.qev={p,ev,good,text:s,gb:!!gb};
 }
 function pass(p){save();S.decl[p].pass=true;log(`${NM[p]}はパス`);nextDeclarer()}
 function cont(p){save();S.decl[p].erode=true;S.decl[p].cont=true;log(`${NM[p]}は浸食を継続中`);nextDeclarer()}
@@ -792,6 +811,8 @@ function cpuCardK(p,k){
  if(k===3&&S.turn>=2&&r<.15){const w=whites(),t=w.slice().sort((a,b)=>goalBias(p,b)-goalBias(p,a))[0];save();reveal(p);doAct(p,t,{t:'x',enc:true},true);return 'done'}
  if(k===5&&r<.15){const lead=ROLES.filter(q=>q!==p).sort((a,b)=>cnt(b)-cnt(a))[0],f=jiageFrom(p).filter(i=>S.owner[i]===lead),w=whites(),bad=w.filter(i=>S.zone[i]&&S.zonesOn);if(f.length){jiage(p,f[rnd(f.length)],(bad.length?bad:w)[rnd((bad.length?bad:w).length)]);return true}}
  if(k===6&&r<.3){const t=hypTargets();hypnotize(p,t[rnd(t.length)]);return true}
+ if(k===9&&r<.3){gamble(p);return true}
+ if(k===10){const mz=S.owner.filter((o,i)=>o===p&&S.zone[i]).length;if((S.turn>=S.cfg.dis-3&&mz>=2&&r<.5)||(S.turn===S.cfg.dis&&mz>=1)){rezone(p);return true}}
  if(k===8){const t=slowTargets(p),mine=t.filter(i=>S.owner[i]===p);if(mine.length||r<.1){slow(p,(mine.length?mine:t)[0]);return true}}
  return false;
 }
@@ -845,6 +866,14 @@ const ART={
   <path d="M44 14h32c0 14-12 18-12 26s12 12 12 26H44c0-14 12-18 12-26s-12-12-12-26z" fill="#dff1f6" opacity=".85" stroke="#fff" stroke-width="1.5"/>
   <path d="M48 18h24c-2 7-8 10-12 14-4-4-10-7-12-14z" fill="#e3b23a"/><path d="M60 42v18" stroke="#e3b23a" stroke-width="2" stroke-dasharray="2 3"/><path d="M48 66c3-8 9-10 12-10s9 2 12 10z" fill="#e3b23a"/>
   <g fill="#fff" opacity=".8"><circle cx="22" cy="30" r="3"/><circle cx="96" cy="50" r="2.5"/></g>`,
+ c9:()=>SKY('#2b1f3a','#5b3a6e')+`<g transform="rotate(-12 42 44)"><rect x="22" y="22" width="40" height="44" rx="5" fill="#fff" stroke="#7a5512" stroke-width="2"/><text x="42" y="54" font-size="26" text-anchor="middle" fill="#c0392b" font-weight="900">?</text></g>
+  <g transform="rotate(10 80 42)"><rect x="60" y="20" width="38" height="42" rx="5" fill="#e8c35a" stroke="#7a5512" stroke-width="2"/><circle cx="72" cy="32" r="3.5" fill="#7a5512"/><circle cx="86" cy="50" r="3.5" fill="#7a5512"/><circle cx="79" cy="41" r="3.5" fill="#7a5512"/></g>
+  <g fill="#f7e3a0"><path d="M14 16l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z"/><path d="M104 64l1.5 3.5 3.5.5-2.7 2 .7 3.5-3-2-3 2 .7-3.5-2.7-2 3.5-.5z"/></g>`,
+ c10:()=>SKY('#9cc7d6','#d9eef3')+`<rect y="58" width="120" height="22" fill="#b98d55"/><path d="M0 58c20-6 40-6 60 0s40 6 60 0v22H0z" fill="#a37744"/>
+  <path d="M70 58 82 44h24l8 14z" fill="#8a6a3a"/><rect x="18" y="40" width="34" height="14" rx="3" fill="#f2b51e" stroke="#7a5512" stroke-width="1.5"/><rect x="38" y="30" width="14" height="12" rx="2" fill="#f2b51e" stroke="#7a5512" stroke-width="1.5"/><rect x="41" y="32.5" width="8" height="7" fill="#bfe6f5"/>
+  <rect x="12" y="52" width="44" height="8" rx="4" fill="#333"/><path d="M18 46H6l-2 10h14z" fill="#9a9a9a" stroke="#555" stroke-width="1.2"/>
+  <g stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="3 3"><polygon points="${hexPts(94,30,10)}"/></g><polygon points="${hexPts(94,30,7)}" fill="#e98fb0" opacity=".85"/>
+  <path d="M70 26 80 28" stroke="#fff" stroke-width="2" marker-end=""/><path d="M76 24l5 4-6 2" fill="none" stroke="#fff" stroke-width="2"/>`,
  zoro:()=>SKY('#155566','#1f7486')+HX(26,42,17,'#f1e2bb')+HX(60,42,17,'#f1e2bb')+HX(94,42,17,'#f1e2bb')+
   `<g font-family="Kaisei Decol,serif" font-weight="700" font-size="15" text-anchor="middle" fill="#8a5a14"><text x="26" y="47">11</text><text x="60" y="47">22</text><text x="94" y="47">33</text></g>`,
  peak:()=>SKY('#f7b267','#fde4c3')+`<circle cx="92" cy="22" r="11" fill="#fff3c4"/><path d="M0 80 40 26 58 50 72 32 120 80z" fill="#5d7f35"/><path d="M40 26 32 37l8-3 7 4zM72 32l-6 8 6-2 5 3z" fill="#fff"/>
@@ -864,7 +893,7 @@ function cardHTML(kind,id,status){
   +`<div class="jt"><span class="num">${isG?'◎':MARK[id]}</span><h3>${d[0]}</h3></div><small>${isG?'目標':'神器'}${status||''}</small><p>${d[1]}</p></div>`;
 }
 
-$('rbJingi').innerHTML=[1,2,3,4,5,6,8].map(k=>cardHTML('jingi',k,'')).join('');
+$('rbJingi').innerHTML=[1,2,3,4,5,6,8,9,10].map(k=>cardHTML('jingi',k,'')).join('');
 $('rbGoal').innerHTML=Object.keys(GOALS).map(g=>cardHTML('goal',g,'')).join('');
 // ---- 手札（他の人に見せない画面） ----
 let privFor=null;
@@ -950,7 +979,7 @@ const QART=[
  `<rect width="120" height="80" fill="#24323a"/><path d="M28 40a14 14 0 0 1 14-14 18 18 0 0 1 34 4 12 12 0 0 1 2 24H34a10 10 0 0 1-6-14z" fill="#8a98a0"/><path d="M62 52 54 64h8l-6 12 16-16h-8l6-8z" fill="#f2c94c"/><g stroke="#7fb2d6" stroke-width="2.5" stroke-linecap="round"><path d="M36 60l-4 8M46 60l-4 8M84 60l-4 8"/></g>`];
 const QNAME=['追い風','加速','地すべり','足止め','嵐'];
 function showQev(){const q=S.qev;if(!q)return;
- $('qwho').innerHTML=`<span style="color:${CV[q.p]}">${GN(q.p)}</span>が？マスを踏んだ`;
+ $('qwho').innerHTML=`<span style="color:${CV[q.p]}">${GN(q.p)}</span>${q.gb?'がギャンブラーを使った':'が？マスを踏んだ'}`;
  $('qpic').innerHTML=`<svg viewBox="0 0 120 80" aria-hidden="true">${QART[q.ev]}</svg>`;
  const b=$('qbad');b.className='qbad '+(q.good===true?'g':q.good===false?'b':'n');b.textContent=(q.good===true?'良いこと：':q.good===false?'悪いこと：':'')+QNAME[q.ev];
  $('qtext').textContent=q.text;const pic=$('qpic');pic.style.animation='none';void pic.offsetWidth;pic.style.animation='';$('qpop').hidden=false;
@@ -1091,6 +1120,8 @@ $('btns').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dat
  else if(k==='use'){const c=+x||S.card[p];swapTo(p,c);
   if(c===1){save();reveal(p);S.flash='絶対防御：天変地異で自分のマスは消えない'}
   else if(c===2){save();reveal(p);S.act++;S.flash='重機使用：このターン2回宣告できる'}
+  else if(c===9)gamble(p);
+  else if(c===10)rezone(p);
   else S.mode={3:'enclave',5:'jiage1',6:'hyp',8:'slow'}[c]}
  else if(k==='hyp'){S.mode=null;hypnotize(p,x)}
  else if(k==='roll'){rollOne();showRoll()}
