@@ -244,7 +244,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
  <ul>
   <li>盤は37マスの六角形。毎回5〜12マスが海（歯抜け）になる。</li>
   <li>全員でさいころを振る。<b>小さい順に最初の拠点を置く</b>。大きい人ほど最終ターンで後に動ける。</li>
-  <li>拠点：山は内側、人類は外周、川はどこでも。他の陣営の隣は不可。</li>
+  <li>拠点：山は内側、人類は外周（島のいちばん外側の列。歯抜けの周りは含まない）、川はどこでも。他の陣営の隣は不可。</li>
   <li>神器カードと目標カードを1枚ずつ引いて伏せる。</li>
  </ul>
 
@@ -630,7 +630,7 @@ function newGame(cfg){
  S={gid:Date.now().toString(36)+Math.random().toString(36).slice(2,7),N,cols:2*cfg.size+1,rows:H.rows,nbs:H.nbs,cfg,land,owner:new Array(N).fill(null),zone:new Array(N).fill(0),q:new Array(N).fill(false),outer:[],num:[],
   phase:'deal',turn:0,order:[],idx:0,act:1,decl:{},acts:{},pending:[],boost:{},skip:{},mode:null,jsel:-1,forced:null,
   card:{},rev:{M:false,R:false,T:false},goal:{},grev:{M:false,R:false,T:false},six:null,die:0,dice:{},ri:0,ack:false,log:[],flash:'',zonesOn:true,zoro:[],peak:-1};
- S.outer=land.map((l,i)=>l&&nb(i).filter(j=>land[j]).length<6);
+ S.outer=land.map((l,i)=>!!(l&&S.nbs[i].length<6));   // 島のいちばん外側の列（歯抜けの周りは含まない）
  const L=land.map((l,i)=>l?i:-1).filter(i=>i>=0);
  land.forEach((l,i)=>S.num[i]=i+1);
  S.zoro=[10,21,32].filter(i=>land[i]);
@@ -680,7 +680,7 @@ const whites=()=>S.land.map((l,i)=>i).filter(i=>S.land[i]&&!S.owner[i]);
 
 function legalFound(p){
  let r=whites().filter(i=>{if(nb(i).some(j=>S.owner[j]))return false;
-  return p==='M'?!S.outer[i]:p==='T'?S.outer[i]:true});
+  return p==='M'?!coastC(i):p==='T'?coastC(i):true});
  return r.length?r:whites();
 }
 const shielded=j=>{const s=S.shield&&S.shield[j];return !!(s&&s.o===S.owner[j]&&S.turn<=s.t)};
@@ -1132,7 +1132,7 @@ function render(){
  else if(S.ack){const myAck=S.ack.some(r=>mine(r));pr=`さいころの結果：${S.order.map(q=>`${NM[q]} <b>${S.dice[q]}</b>`).join('・')}。`+(myAck?'結果を確認したら次へ。':`他のプレーヤーの確認待ち（${S.ack.map(r=>NM[r]).join('・')}）…`);
   b=(myAck?`<button class="btn main" data-a="ack">次へ</button>`:'')+ROLES.filter(q=>mine(q)&&has(q,4)).map(q=>S.order.map(t=>{const f=(S.fxs&&S.fxs[t])||{};return `<button class="btn rr${f.good?' rrgood':''}" data-a="rr:${q}:${t}">${NM[q]}のサイコロマスター：<span style="color:${f.good?'#fff':CV[t]}">${NM[t]}</span>の目（${S.dice[t]}）を振り直す${f.t?`<small>${f.good?'★良い目：':''}${f.t}</small>`:''}</button>`}).join('')).join('')}
  else if(S.phase==='deal'){pr=human?`<b>${GN(p)}</b>：カードを引いて、自分だけ確認してください。`:`${NM[p]}（CPU）がカードを引いています…`;if(human)b=`<button class="btn main" data-a="deal">カードを引く</button>`}
- else if(S.phase==='found'){const hint={M:'内側のマスだけ。',R:'どこでもOK。',T:'外周のマスだけ。'}[p]+'他の陣営のマスの隣は不可。';
+ else if(S.phase==='found'){const hint={M:'内側のマスだけ。',R:'どこでもOK。',T:'外周（島のいちばん外側の列）のマスだけ。'}[p]+'他の陣営のマスの隣は不可。';
   pr=human?`<b>${NM[p]}</b>：最初の拠点を選んでください。${hint}`:`${NM[p]}（CPU）が拠点を選んでいます…`}
  else if(S.phase==='declare'){
   if(!human)pr=`${NM[p]}（CPU）が考え中…`;
