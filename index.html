@@ -360,7 +360,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px;text-align:center}
 
  <h3>神器カードの使いどころ</h3>
  <ul>
-  <li><b>重機使用</b>：自然浸食と拡大を同じターンにやると、守りと攻めを一度にできる。</li>
+  <li><b>分身</b>：自然浸食と拡大を同じターンにやると、守りと攻めを一度にできる。</li>
   <li><b>絶対防御</b>：天変地異の直前に自動で開示されるので、自分で使う必要はない。持っているなら、天変地異のエリアに安心して広げられる。</li>
   <li><b>サイコロマスター</b>：相手の6や天変地異の合計など、自分に不利な1つの目だけを振り直させるのが強い。</li>
   <li><b>地上げ</b>：相手のマスを天変地異エリアや孤立した場所へ移すと、あとで消えたり狙いやすくなる。相手のかたまりを切る使い方もある。</li>
@@ -589,7 +589,7 @@ const ER={M:{R:[2,3],T:'two'},R:{T:[2,3],M:'two'},T:{M:[2,3],R:'two'}};
 const MARK=['','①','②','③','④','⑤','⑥','','⑦','⑧','⑨'];
 const CARDS=[null,
  ['絶対防御','天変地異で自分のマスが消えない（浸食は受ける）。天変地異の直前に自動で開示される。'],
- ['重機使用','開示したターンは2回宣告できる。拡大・反自然浸食・自然浸食の組み合わせは自由。'],
+ ['分身','開示したターンは2回宣告できる。拡大・反自然浸食・自然浸食の組み合わせは自由。'],
  ['飛び地作成','1回だけ、隣接していない白マスに拡大できる（浸食は不可）。'],
  ['サイコロマスター','さいころチェックの結果を見てから、誰か1人の出目を1回だけ振り直させられる。'],
  ['地上げ','他プレーヤーのマス1つを、選んだ白マスへ移転させる。浸食の対象になっているマスは不可。'],
@@ -906,11 +906,7 @@ const ART={
  c1:()=>SKY('#3d2a6b','#7a4fb0')+`<circle cx="60" cy="42" r="34" fill="#fff" opacity=".12"/><circle cx="60" cy="42" r="24" fill="#fff" opacity=".12"/>
   <path d="M60 10 92 20v20c0 18-14 30-32 36C42 70 28 58 28 40V20z" fill="#e8c35a" stroke="#7a5512" stroke-width="2.5"/>
   <path d="M60 18 84 25v15c0 13-10 22-24 27-14-5-24-14-24-27V25z" fill="#f7e3a0"/><path d="M60 28l4 9 10 1-7.5 6.5L69 54l-9-5-9 5 2.5-9.5L46 38l10-1z" fill="#c0392b"/>`,
- c2:()=>SKY('#f6c56b','#f3e0b0')+`<rect y="64" width="120" height="16" fill="#8a6a3a"/><path d="M84 64c4-10 14-10 22 0z" fill="#6b4f2a"/>
-  <rect x="18" y="54" width="50" height="11" rx="5.5" fill="#333"/><g fill="#777"><circle cx="25" cy="59.5" r="3"/><circle cx="37" cy="59.5" r="3"/><circle cx="49" cy="59.5" r="3"/><circle cx="61" cy="59.5" r="3"/></g>
-  <rect x="24" y="38" width="38" height="17" rx="3" fill="#f2b51e" stroke="#7a5512" stroke-width="1.5"/><rect x="44" y="27" width="16" height="13" rx="2" fill="#f2b51e" stroke="#7a5512" stroke-width="1.5"/><rect x="47" y="29.5" width="10" height="8" fill="#bfe6f5"/>
-  <path d="M60 42 82 20 100 44" fill="none" stroke="#f2b51e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 42 82 20 100 44" fill="none" stroke="#7a5512" stroke-width="1.2"/>
-  <path d="M96 42h12l-3 10h-9z" fill="#555"/>`,
+ c2:()=>SKY('#2a4a6b','#5f8fb3')+`<ellipse cx="60" cy="72" rx="48" ry="6" fill="#000" opacity=".2"/><g transform="translate(30 0)" opacity=".45"><circle cx="0" cy="26" r="9" fill="#bfe6f5" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="M-15 70c0-18 5-30 15-30s15 12 15 30z" fill="#bfe6f5" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/></g><g transform="translate(90 0)" opacity=".45"><circle cx="0" cy="26" r="9" fill="#bfe6f5" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="M-15 70c0-18 5-30 15-30s15 12 15 30z" fill="#bfe6f5" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/></g><path d="M44 46h-8M44 52h-10M76 46h8M76 52h10" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".7"/><g transform="translate(60 0)" opacity="1"><circle cx="0" cy="26" r="9" fill="#f1e2bb" stroke="#7a5512" stroke-width="2"/><path d="M-15 70c0-18 5-30 15-30s15 12 15 30z" fill="#f1e2bb" stroke="#7a5512" stroke-width="2"/></g><g fill="#7a5512"><circle cx="56.5" cy="25" r="1.6"/><circle cx="63.5" cy="25" r="1.6"/></g><path d="M48 44l12 8 12-8" fill="none" stroke="#c0392b" stroke-width="3" stroke-linejoin="round"/><g fill="#f7e3a0"><path d="M104 12l2 4.5 4.5 1-3.5 3 1 4.5-4-2.5-4 2.5 1-4.5-3.5-3 4.5-1z"/><circle cx="16" cy="18" r="2"/></g><text x="14" y="70" font-size="14" font-weight="900" fill="#fff" opacity=".9">×2</text>`,
  c3:()=>SKY('#2a7fb8','#5fc0e8')+`<path d="M0 66q15-4 30 0t30 0 30 0 30 0V80H0z" fill="#1f6a9c"/>
   <ellipse cx="26" cy="62" rx="22" ry="7" fill="#e9d39a"/><path d="M12 60q14-14 28 0z" fill="#5f8f3a"/>
   <ellipse cx="96" cy="50" rx="16" ry="5.5" fill="#e9d39a"/><path d="M86 49q10-10 20 0z" fill="#5f8f3a"/>
@@ -1241,7 +1237,7 @@ $('btns').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dat
  else if(k==='cancel')S.mode=null;
  else if(k==='use'){const c=+x||S.card[p];swapTo(p,c);
   if(c===1){save();reveal(p);S.flash='絶対防御：天変地異で自分のマスは消えない'}
-  else if(c===2){save();reveal(p);S.act++;S.flash='重機使用：このターン2回宣告できる'}
+  else if(c===2){save();reveal(p);S.act++;S.flash='分身：このターン2回宣告できる'}
   else if(c===9)gamble(p);
   else if(c===10)rezone(p);
   else S.mode={3:'enclave',5:'jiage1',6:'hyp',8:'slow'}[c]}
