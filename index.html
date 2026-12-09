@@ -569,7 +569,7 @@ const CARDS=[null,
  ['催眠術','このターンすでに宣告した人の宣告を1つ取り消させる（やり直しはなし）。'],
  null,
  ['スロウ','好きなときに、他の陣営の浸食予約を1つ取り消す。'],
- ['ギャンブラー','自分が？マスを踏んで効果が開示されると使えるようになる。使うと？マスの効果のどれか1つがすぐに起きる（運まかせ）。'],
+ ['ギャンブラー','好きなときに使うと、？マスの効果のどれか1つがすぐに自分に起きる（運まかせ）。'],
  ['造成工事','天変地異の前なら好きなときに、ピンクと橙のエリアを今とは別の場所に作り直す。']];
 const GOALS={zoro:['ぞろ目','エリア11・22・33を持っていれば1つにつき+1点。残り4ターンで必ず開示。'],
  peak:['頂の景色','真ん中のエリア（19）を持っていれば+2点。'],
@@ -688,7 +688,7 @@ function cardUsableK(p,k){
  if(k===5)return whites().length>0&&jiageFrom(p).length>0;
  if(k===6)return hypTargets().length>0;
  if(k===8)return slowTargets(p).length>0;
- if(k===9)return !!(S.qok&&S.qok[p]);
+ if(k===9)return true;
  if(k===10)return S.zonesOn;
  return false;
 }
@@ -838,7 +838,7 @@ function cpuCardK(p,k){
  if(k===3&&S.turn>=2&&r<.15){const w=whites(),t=w.slice().sort((a,b)=>goalBias(p,b)-goalBias(p,a))[0];save();reveal(p);doAct(p,t,{t:'x',enc:true},true);return 'done'}
  if(k===5&&r<.15){const lead=ROLES.filter(q=>q!==p).sort((a,b)=>cnt(b)-cnt(a))[0],f=jiageFrom(p).filter(i=>S.owner[i]===lead),w=whites(),bad=w.filter(i=>S.zone[i]&&S.zonesOn);if(f.length){jiage(p,f[rnd(f.length)],(bad.length?bad:w)[rnd((bad.length?bad:w).length)]);return true}}
  if(k===6&&r<.3){const t=hypTargets();hypnotize(p,t[rnd(t.length)]);return true}
- if(k===9&&r<.3){gamble(p);return true}
+ if(k===9&&S.turn>=2&&r<.15){gamble(p);return true}
  if(k===10){const mz=S.owner.filter((o,i)=>o===p&&S.zone[i]).length;if((S.turn>=S.cfg.dis-3&&mz>=2&&r<.5)||(S.turn===S.cfg.dis&&mz>=1)){rezone(p);return true}}
  if(k===8){const t=slowTargets(p),mine=t.filter(i=>S.owner[i]===p);if(mine.length||r<.1){slow(p,(mine.length?mine:t)[0]);return true}}
  return false;
