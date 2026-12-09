@@ -947,7 +947,7 @@ function goalPts(p){if(!S.cfg.goals)return 0;const g=S.goal[p],own=i=>S.owner[i]
 const score=p=>[cnt(p),goalPts(p)];
 
 let lastCut='',cutTimer=null;
-function showCut(p,sub){const c=$('cut');c.innerHTML=`<div class="band" style="--cc:${CV[p]}"><svg><use href="#i-${p}"/></svg><div><b>${GN(p)}の番</b><small>${sub}</small></div></div>`;
+function showCut(p,sub){SEp('cut');const c=$('cut');c.innerHTML=`<div class="band" style="--cc:${CV[p]}"><svg><use href="#i-${p}"/></svg><div><b>${GN(p)}の番</b><small>${sub}</small></div></div>`;
  clearTimeout(cutTimer);cutTimer=setTimeout(()=>{c.innerHTML=''},1400)}
 function seatName(r){if(isCpu(r))return 'CPU';if(!ON)return '人';const id=ON.seats[r];if(!id)return '人';return (ON.pn&&ON.pn[r])||(id===ON.uid?'あなた':'参加者')}
 let qTab='tri';try{qTab=localStorage.getItem('qtab')||'tri'}catch(e){}
@@ -1343,6 +1343,7 @@ const BGM=(()=>{
   select:t=>{tone(t,'triangle',880,0,.22,.07);tone(t+.07,'triangle',1320,0,.2,.1)},            // ピコッ
   good:t=>{[784,988,1175,1568].forEach((f,n)=>tone(t+n*.08,'triangle',f,0,.2,.22));tone(t+.32,'sine',2349,0,.06,.4)},   // キラリン（上がる）
   bad:t=>{[392,330,262].forEach((f,n)=>tone(t+n*.13,'triangle',f,f*.97,.24,.2));tone(t+.39,'sine',196,110,.22,.45)},          // デデーン（下がる）
+  cut:t=>{snz(t,.38,'bandpass',600,6000,.28);tone(t+.22,'triangle',523,0,.2,.12);tone(t+.3,'triangle',784,0,.22,.25)},   // シュバッ＋ジャン
   erode:t=>{snz(t,.55,'lowpass',900,180,.55);tone(t,'sine',150,55,.5,.45);tone(t+.08,'square',90,60,.06,.3)}};  // ゴゴッ
  function se(name,delay){if(!seOn||!seInit())return;SE[name](ac.currentTime+.01+(delay||0))}
  function seUi(){const b=$('sebtn');b.setAttribute('aria-pressed',String(seOn));b.textContent=seOn?'SE':'SE OFF'}
