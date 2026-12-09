@@ -45,6 +45,8 @@ button{font:inherit;color:inherit}
 h1,h2{font-family:"Kaisei Decol",serif;line-height:1.1;text-wrap:balance;margin:0}
 .wrap{max-width:720px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 .btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--sea2);cursor:pointer;font-weight:700}
+.btn.rrgood{background:#5a2a48;border-color:var(--pink);color:#fff;box-shadow:0 0 0 2px rgba(255,111,174,.35)}
+.btn.rr small{display:block;font-size:12px;font-weight:600;opacity:.9}
 .btn.main{background:var(--sand);color:#2b2414;border-color:var(--sand)}
 .btn:focus-visible,.cell:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -780,7 +782,8 @@ function showRoll(){const f=S.lastFx;if(!f)return;const bd=$('bigdie'),fx=$('rfx
 }
 $('rok').addEventListener('click',()=>{$('rollov').hidden=true});
 $('rollov').addEventListener('click',e=>{if(e.target.id==='rollov')$('rollov').hidden=true});
-function rollOne(){save();const p=S.order[S.ri];S.dice[p]=d6();S.flash='';log(`${NM[p]}のさいころ：${S.dice[p]}`);S.lastFx={p,d:S.dice[p],t:fxText(p,S.dice[p])};S.ri++;
+function fxOf(p,d){const t=fxText(p,d);return{t,good:/成功！|1ターンで完了|拡大できる！|消せる！|選べる！/.test(t)}}
+function rollOne(){save();const p=S.order[S.ri];S.dice[p]=d6();S.flash='';log(`${NM[p]}のさいころ：${S.dice[p]}`);S.lastFx={p,d:S.dice[p],t:fxText(p,S.dice[p])};S.fxs=S.fxs||{};S.fxs[p]=fxOf(p,S.dice[p]);S.ri++;
  if(S.ri>=3){S.pre=null;S.pre=JSON.stringify(S);resolve(false)}}
 function resolve(re){
  const before={M:cnt('M'),R:cnt('R'),T:cnt('T')},fails={},D=S.dice,hurt={};
@@ -810,7 +813,7 @@ function resolve(re){
  {const h=ROLES.filter(p=>!isCpu(p));S.ack=h.length?h:false}
 }
 function rerollBy(p,t){if(!S.pre)return;const keepLog=S.log.slice();S=JSON.parse(S.pre);S.pre=null;S.log=keepLog;swapTo(p,4);reveal(p);
- S.dice[t]=d6();log(`${NM[p]}がサイコロマスターで${NM[t]}の出目を振り直させた：${S.dice[t]}`);resolve(true)}
+ S.dice[t]=d6();S.fxs=S.fxs||{};S.fxs[t]=fxOf(t,S.dice[t]);log(`${NM[p]}がサイコロマスターで${NM[t]}の出目を振り直させた：${S.dice[t]}`);resolve(true)}
 function afterBonus(){const jobs=S.jobs||[];S.jobs=null;if(jobs.length){S.phase='six';S.six={...jobs[0],rest:jobs.slice(1)}}else endTurn()}
 function bonusPick(p,i){save();S.flash='';if(i>=0){S.owner[i]=p;log(`${NM[p]}が1の目で拡大`);if(S.q[i]){S.q[i]=false;qEvent(p,i,true)}}else log(`${NM[p]}は1の目の拡大をしなかった`);
  S.bonus.shift();S.bonus=S.bonus.filter(q=>legalActs(q,'x').size>0);if(!S.bonus.length){S.phase='six_wait';afterBonus()}}
@@ -1080,7 +1083,7 @@ function render(){
   return `<div class="chip${now?' now':''}"><div class="sw" style="background:${CV[r]}"><svg><use href="#i-${r}"/></svg></div><div class="nm"><span class="rn">${k+1}. ${NM[r]}</span><small>${esc(seatName(r))}</small></div><span class="cnt">${cnt(r)+(disHold?Object.values(disHold).filter(o=>o===r).length:0)}</span><div class="st">${st}</div></div>`}).join('');
  let pr='',b='';const fl=S.flash?`<span class="flash">${S.flash}</span>`:'';
  if(S.ack){const myAck=S.ack.some(r=>mine(r));pr=`さいころの結果：${S.order.map(q=>`${NM[q]} <b>${S.dice[q]}</b>`).join('・')}。`+(myAck?'結果を確認したら次へ。':`他のプレーヤーの確認待ち（${S.ack.map(r=>NM[r]).join('・')}）…`);
-  b=(myAck?`<button class="btn main" data-a="ack">次へ</button>`:'')+ROLES.filter(q=>mine(q)&&has(q,4)).map(q=>S.order.map(t=>`<button class="btn" data-a="rr:${q}:${t}">${NM[q]}のサイコロマスター：${NM[t]}の目を振り直す</button>`).join('')).join('')}
+  b=(myAck?`<button class="btn main" data-a="ack">次へ</button>`:'')+ROLES.filter(q=>mine(q)&&has(q,4)).map(q=>S.order.map(t=>{const f=(S.fxs&&S.fxs[t])||{};return `<button class="btn rr${f.good?' rrgood':''}" data-a="rr:${q}:${t}">${NM[q]}のサイコロマスター：<span style="color:${f.good?'#fff':CV[t]}">${NM[t]}</span>の目（${S.dice[t]}）を振り直す${f.t?`<small>${f.good?'★良い目：':''}${f.t}</small>`:''}</button>`}).join('')).join('')}
  else if(S.phase==='deal'){pr=human?`<b>${GN(p)}</b>：カードを引いて、自分だけ確認してください。`:`${NM[p]}（CPU）がカードを引いています…`;if(human)b=`<button class="btn main" data-a="deal">カードを引く</button>`}
  else if(S.phase==='found'){const hint={M:'内側のマスだけ。',R:'どこでもOK。',T:'外周のマスだけ。'}[p]+'他の陣営のマスの隣は不可。';
   pr=human?`<b>${NM[p]}</b>：最初の拠点を選んでください。${hint}`:`${NM[p]}（CPU）が拠点を選んでいます…`}
